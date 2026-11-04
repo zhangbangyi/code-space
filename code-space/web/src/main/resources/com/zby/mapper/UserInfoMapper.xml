@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zby.mapper.UserInfoMapper">
+    <resultMap id="insertUserInfoVo" type="com.zby.vo.UserInfoVo">
+        <result property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="date" column="date"/>
+        <result property="sex" column="sex"/>
+        <result property="phone" column="phone"/>
+        <result property="socialMedia" column="social_media"/>
+        <result property="location" column="location"/>
+        <result property="introduce" column="introduce"/>
+        <result property="avatar" column="avatar"/>
+        <result property="authorName" column="author_name"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="deleted" column="deleted"/>
+    </resultMap>
+
+    <insert id="insertData">
+        insert into user_info(
+        <trim suffixOverrides=",">
+            <if test="userId!=null and userId!=''">
+                user_id,
+            </if>
+
+        </trim>
+        )
+        values (
+        <trim suffixOverrides=",">
+            <if test="userId!=null and userId!=''">
+                #{userId},
+            </if>
+        </trim>
+        )
+    </insert>
+    <insert id="insertUserInfo">
+        insert into user_info(user_id, location, introduce, social_media, phone, sex, date)
+        values (#{userInfo.userId}, #{userInfo.location}, #{userInfo.introduce}, #{userInfo.socialMedia},
+        #{userInfo.phone}, #{userInfo.sex}, #{userInfo.date})
+
+    </insert>
+    <select id="selectByUserId" resultType="com.zby.model.pojo.UserInfo">
+        select id, user_id, date, sex, phone, social_media, location, introduce,
+               created_at, updated_at, deleted
+        from user_info
+        where user_id = #{userId}
+          and deleted = 0
+        limit 1
+    </select>
+    <update id="updateUserInfo">
+        update user_info
+        <set>
+            location = #{userInfo.location},
+            introduce = #{userInfo.introduce},
+            social_media = #{userInfo.socialMedia},
+            phone = #{userInfo.phone},
+            sex = #{userInfo.sex},
+            date = #{userInfo.date},
+            updated_at = NOW(),
+        </set>
+        where user_id = #{userInfo.userId}
+          and deleted = 0
+    </update>
+    <update id="clearUserInfo">
+        update user_info
+        set location = null,
+            introduce = null,
+            social_media = null,
+            phone = null,
+            sex = null,
+            date = null,
+            updated_at = NOW()
+        where user_id = #{userId}
+          and deleted = 0
+    </update>
+    <select id="selectUserInfo" resultType="com.zby.vo.UserInfoVo">
+        select
+        u.id,
+        us.id as user_id,
+        u.date,
+        u.sex,
+        u.phone,
+        u.social_media,
+        u.location,
+        u.introduce,
+        us.avatar,
+        us.author_name,
+        us.email,
+        us.username
+        from user us left join user_info u
+        on u.user_id = us.id
+        where us.id = #{userId}
+        and us.deleted = 0
+        and (u.deleted = 0 or u.user_id is null)
+
+    </select>
+</mapper>

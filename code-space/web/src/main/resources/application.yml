@@ -1,0 +1,103 @@
+token:
+  secret: ${BLOG_JWT_SECRET:please-change-this-jwt-secret-32-bytes!}
+  expireTime: ${BLOG_JWT_EXPIRE_TIME:7}
+  refreshTime: ${BLOG_JWT_REFRESH_TIME:10080}
+
+server:
+  port: ${SERVER_PORT:9090}
+
+app:
+  ai:
+    enabled: ${APP_AI_ENABLED:false}
+  startup:
+    verify-database: ${APP_VERIFY_DATABASE_ON_STARTUP:false}
+  websocket:
+    enabled: ${APP_WEBSOCKET_ENABLED:false}
+  cors:
+    # 默认值同时含 localhost 与 127.0.0.1：浏览器把两者视为不同 Origin，
+    # 只配 localhost 时用 127.0.0.1 打开前端会被 CORS 整体拦掉。
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3001,http://127.0.0.1:3001,http://[::1]:3001,http://localhost:3002,http://127.0.0.1:3002,http://localhost:8848,http://127.0.0.1:8848}
+    allow-credentials: ${APP_CORS_ALLOW_CREDENTIALS:true}
+
+spring:
+  application:
+    name: web
+  config:
+    import: optional:file:.env[.properties]
+  servlet:
+    multipart:
+      # 必须与 UploadFileServiceImp 中 2MB 的图片校验保持一致：
+      # Spring Boot 默认仅允许 1MB，超过 1MB 的头像会在进入 Controller 之前
+      # 就被容器抛出 MaxUploadSizeExceededException（日志中的 Maximum upload size exceeded）。
+      max-file-size: ${SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE:2MB}
+      max-request-size: ${SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE:5MB}
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/blogdb_test?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://127.0.0.1:27017/zhangyi}
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:127.0.0.1}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      database: ${SPRING_DATA_REDIS_DATABASE:0}
+
+  ai:
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY:}
+      chat:
+        enabled: ${APP_AI_ENABLED:false}
+        model: ${DASHSCOPE_MODEL:qwen-max}
+
+mybatis-plus:
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+  mapper-locations: classpath:mapper/*.xml
+  type-enum-package: com.zby.model.enums
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+auto-table:
+  enable: ${AUTO_TABLE_ENABLED:true}
+  mode: update
+  index-prefix: ""
+  auto-drop-column: false
+  auto-drop-custom-index: false
+  strict-extends: false
+  record-type: blogdb_test
+
+knife4j:
+  enable: false
+
+logging:
+  level:
+    com.zby: ${LOG_LEVEL_COM_ZBY:INFO}
+    org.springframework.jdbc: ${LOG_LEVEL_SPRING_JDBC:INFO}
+    org.springframework.ai: ${LOG_LEVEL_SPRING_AI:INFO}
+    org.springframework.ai.chat.advisor: ${LOG_LEVEL_SPRING_AI_ADVISOR:INFO}
+    org.springframework.boot.autoconfigure: INFO
+
+minio:
+  # 必须指向 MinIO 的 S3 API 端口：9100 是 docker 容器 minio-local 的 API 映射端口，
+  # 9101 是它的控制台端口（浏览器 UI），向控制台端口发送 S3 请求会失败。
+  endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9100}
+  access-key: ${MINIO_ACCESS_KEY:admin}
+  secret-key: ${MINIO_SECRET_KEY:admin123}
+  buckets:
+    avatar:
+      bucketName: avatar-bucket
+    temporary:
+      bucketName: temporary-files
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  default-flat-param-object: true

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zby.mapper.CommentMapper">
+
+
+    <insert id="insertData">
+        insert into comment(content,
+        article_id,
+        user_id,
+        parent_id)
+        values (
+        #{content},
+        #{articleId},
+        #{userId},
+        #{parentId}
+        )
+    </insert>
+    <select id="selectComment" resultType="com.zby.model.vo.CommentVo">
+        select co.id, co.content, co.article_id, co.user_id, co.created_at,
+        us.author_name,
+        us.avatar
+        from comment co
+        join `user` us
+        on co.user_id = us.id
+        where co.article_id = #{id}
+        and co.deleted = 0
+        and co.parent_id is null
+        order by co.created_at desc
+
+    </select>
+    <select id="selectFindChildren" resultType="com.zby.model.vo.CommentVo">
+
+        select co.id, co.content, co.article_id, co.user_id, co.created_at,co.parent_id,
+        us.author_name,
+        us.avatar
+        from comment co
+        join `user` us
+        on co.user_id = us.id
+        where co.article_id = #{id}
+        and co.deleted = 0
+        and co.parent_id = #{parentId}
+        order by co.created_at desc
+
+    </select>
+</mapper>

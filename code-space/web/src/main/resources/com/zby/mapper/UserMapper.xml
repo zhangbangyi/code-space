@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zby.mapper.UserMapper">
+    <update id="updateUser" parameterType="com.zby.model.pojo.User">
+        update user
+        <set>
+            author_name = #{authorName},
+            avatar = #{avatar},
+            email = #{email},
+        </set>
+        where id = #{id}
+        and deleted = 0
+    </update>
+
+    <update id="clearUserProfile">
+        update user
+        set author_name = null,
+            avatar = null,
+            email = null
+        where id = #{userId}
+          and deleted = 0
+    </update>
+</mapper>

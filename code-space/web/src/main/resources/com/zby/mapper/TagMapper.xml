@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zby.mapper.TagMapper">
+    <!-- 标签按已发布文章数倒序，软删除的文章与关联不计入 -->
+    <select id="selectHotTags" resultType="com.zby.vo.TagVo">
+        select t.id,
+               t.name,
+               count(at.article_id) as article_count
+        from tags t
+                 left join article_tags at
+                           on at.tag_id = t.id and at.deleted = 0
+                 left join article a
+                           on a.id = at.article_id and a.deleted = 0 and a.status = 1
+        where t.deleted = 0
+        group by t.id, t.name
+        order by article_count desc, t.id asc
+        limit #{limit}
+    </select>
+
+    <select id="selectAllTags" resultType="com.zby.vo.TagVo">
+        select t.id,
+               t.name,
+               (select count(*)
+                from article_tags at
+                         join article a on a.id = at.article_id and a.deleted = 0 and a.status = 1
+                where at.tag_id = t.id
+                  and at.deleted = 0) as article_count
+        from tags t
+        where t.deleted = 0
+        order by t.name asc
+    </select>
+
+    <select id="selectTagNamesByArticleId" resultType="java.lang.String">
+        select t.name
+        from tags t
+                 join article_tags at on at.tag_id = t.id and at.deleted = 0
+        where at.article_id = #{articleId}
+          and t.deleted = 0
+        order by t.id asc
+    </select>
+</mapper>

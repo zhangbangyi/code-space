@@ -1,0 +1,48 @@
+name: CI
+
+# 与本地 scripts/verify.ps1 使用同一套命令，保证结果一致。
+# 仓库当前托管在 Gitee，此工作流在迁移到 GitHub 后即可直接生效；
+# Gitee 用户请参考 docs/ENGINEERING.md 的「CI 接入」一节。
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: 个人博客
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 个人博客/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 格式检查
+        run: npm run format:check
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: 类型检查
+        run: npm run type-check
+
+      - name: 单元测试
+        run: npm run test:unit -- --run
+
+      - name: 生产构建
+        run: npm run build

@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zby.mapper.ArticleMapper">
+
+    <resultMap id="articleMap" type="com.zby.vo.ArticleVo" autoMapping="true">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="summary" column="summary"/>
+        <result property="coverImage" column="cover_image"/>
+        <result property="userId" column="user_id"/>
+        <result property="categoryId" column="category_id"/>
+        <result property="status" column="status"
+                typeHandler="com.baomidou.mybatisplus.core.handlers.MybatisEnumTypeHandler"/>
+        <result property="viewCount" column="view_count"/>
+        <result property="likeCount" column="like_count"/>
+        <result property="collectCount" column="collect_count"/>
+        <result property="authorName" column="author_name"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+    <insert id="addArticle" useGeneratedKeys="true" keyProperty="id">
+        insert into
+        article(
+        title,
+        content,
+        summary
+        <if test="coverImage!=null and coverImage!= ''">
+            ,cover_image
+        </if>
+        ,user_id,
+        category_id
+        ,status
+        ,created_at
+        ,updated_at
+        )
+        values(
+        #{title},
+        #{content},
+        #{summary}
+        <if test="coverImage!=null and coverImage!= ''">
+            ,#{coverImage}
+        </if>
+        ,#{userId},
+        #{categoryId}
+        ,#{status.code}
+        ,NOW()
+        ,NOW()
+        )
+    </insert>
+    <update id="updateArticle">
+        update article
+        <set>
+            <if test="title!=null and title!= ''">
+                title = #{title},
+            </if>
+            <if test="content!=null and content!= ''">
+                content = #{content},
+            </if>
+            <if test="summary!=null and summary!= ''">
+                summary = #{summary},
+            </if>
+            <if test="coverImage!=null and coverImage!= ''">
+                cover_image = #{coverImage},
+            </if>
+
+            <if test="categoryId!=null">
+                category_id = #{categoryId},
+            </if>
+            <!--
+              status 是 StatusEnum、viewCount 是 Integer，都不能与 '' 比较：
+              OGNL 会抛 invalid comparison，导致整条更新失败。
+              （此前前端从不传 status，所以这个坑一直没被触发。）
+            -->
+            <if test="status!=null">
+                status = #{status.code},
+            </if>
+            <if test="viewCount!=null">
+                view_count = #{viewCount},
+            </if>
+            updated_at = NOW(),
+        </set>
+        where id = #{id}
+          and deleted = 0
+    </update>
+    <update id="updateViewCount">
+        update article
+        set view_count = GREATEST(CAST(view_count AS SIGNED) + #{delta}, 0)
+        where id = #{articleId}
+          and deleted = 0
+    </update>
+    <update id="updateLikeCount">
+        update article
+        set like_count = GREATEST(CAST(like_count AS SIGNED) + #{delta}, 0)
+        where id = #{articleId}
+          and deleted = 0
+    </update>
+    <update id="updateCollectCount">
+        update article
+        set collect_count = GREATEST(CAST(collect_count AS SIGNED) + #{delta}, 0)
+        where id = #{articleId}
+          and deleted = 0
+    </update>
+    <!--
+      公开文章列表。
+      注意：不过滤状态会把他人草稿暴露给匿名访客，因此这里强制 status = 1（已发布）
+      并且不查 content —— 列表不需要正文，少下发大字段也避免草稿正文经列表泄漏。
+    -->
+    <select id="selectArticle" resultMap="articleMap">
+        select ar.id,
+        ar.user_id,
+        ar.title,
+        ar.summary,
+        ar.category_id,
+        ar.status,
+        ar.view_count,
+        ar.like_count,
+        ar.collect_count,
+        ar.cover_image,
+        us.author_name,
+        ar.created_at
+
+        from article ar
+        left join user us on ar.user_id = us.id
+        where ar.deleted = 0
+          and ar.status = 1
+        order by ar.created_at desc
+    </select>
+
+    <!--
+      个人文章列表（本人可见全部状态，含草稿）。
+      不查 content：列表只展示标题/摘要/状态，正文按需走详情接口，
+      否则文章一多会把 longtext 全量拉出来。
+    -->
+    <select id="selectAllPersonalArticle" resultMap="articleMap">
+        select ar.id,
+        ar.user_id,
+        ar.title,
+        ar.summary,
+        ar.category_id,
+        ar.status,
+        ar.view_count,
+        ar.like_count,
+        ar.collect_count,
+        ar.cover_image,
+        us.author_name,
+        ar.created_at,
+        ar.updated_at
+        from article ar
+        left join user us on ar.user_id = us.id
+        where ar.user_id = #{userId}
+          and ar.deleted = 0
+        order by ar.updated_at desc
+    </select>
+    <!--
+      文章详情。
+      查询 status 与 user_id 是为了在 Service 层判断"非公开文章仅作者本人可读"，
+      否则任何人猜到 id 就能读到他人的草稿正文。
+      三个互动计数一并下发，详情页要展示浏览/点赞/收藏。
+    -->
+    <select id="selectArticleContent" resultMap="articleMap">
+        select ar.id, ar.title, ar.content, ar.summary, ar.status, ar.user_id,
+               ar.view_count, ar.like_count, ar.collect_count,
+               ar.created_at, ar.updated_at, us.author_name
+        from article ar
+        left join user us on ar.user_id = us.id
+        where ar.id = #{id}
+          and ar.deleted = 0
+    </select>
+
+    <select id="selectPersonalArticle" resultMap="articleMap">
+        select ar.id,
+        ar.user_id,
+        ar.title,
+        ar.summary,
+        ar.category_id,
+        ar.status,
+        ar.view_count,
+        ar.like_count,
+        ar.collect_count,
+        ar.cover_image,
+        us.author_name,
+        ar.created_at
+        from article ar
+        left join user us on ar.user_id = us.id
+        where ar.user_id = #{userId}
+    </select>
+
+    <!--
+      我的收藏列表。
+      只返回已发布且未删除的文章：作者撤回或删文后，收藏项自然从列表消失，
+      不需要额外维护收藏侧的状态。
+    -->
+    <select id="selectMyCollections" resultMap="articleMap">
+        select ar.id,
+        ar.user_id,
+        ar.title,
+        ar.summary,
+        ar.category_id,
+        ar.status,
+        ar.view_count,
+        ar.like_count,
+        ar.collect_count,
+        ar.cover_image,
+        us.author_name,
+        ar.created_at
+        from article_collection ac
+        inner join article ar on ar.id = ac.article_id
+        left join user us on ar.user_id = us.id
+        where ac.user_id = #{userId}
+          and ac.deleted = 0
+          and ar.deleted = 0
+          and ar.status = 1
+        order by ac.created_at desc
+    </select>
+
+
+    <!--
+      互动热度榜（公开）。
+      权重：收藏 5 > 点赞 3 > 浏览 1。收藏是"值得留着"的强信号，浏览最容易被路过量拉高。
+      分数相同再按发布时间和 id 兜底，保证同一批数据每次返回顺序一致（否则前端列表会随机跳动）。
+      不查 content：榜单只要标题/摘要，别把 longtext 全量拉出来。
+      since 为空表示不限时间（全站榜）。
+    -->
+    <select id="selectRankedArticles" resultMap="articleMap">
+        select ar.id,
+        ar.user_id,
+        ar.title,
+        ar.summary,
+        ar.category_id,
+        ar.status,
+        ar.view_count,
+        ar.like_count,
+        ar.collect_count,
+        ar.cover_image,
+        us.author_name,
+        ar.created_at
+        from article ar
+        left join user us on ar.user_id = us.id
+        where ar.deleted = 0
+        and ar.status = 1
+        <if test="since != null">
+            and ar.created_at &gt;= #{since}
+        </if>
+        order by (ar.view_count + ar.like_count * 3 + ar.collect_count * 5) desc,
+        ar.created_at desc,
+        ar.id desc
+        limit #{limit}
+    </select>
+
+</mapper>
