@@ -3,11 +3,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ArticleList from '@/views/article/ArticleList.vue'
 import type { Article } from '@/api/article'
 
-const { getArticleList, toggleLike, toggleCollect, getHotTags, getToken, push, query } = vi.hoisted(() => ({
+const { getArticleList, toggleLike, toggleCollect, getHotTags, getCategories, getToken, push, query } = vi.hoisted(() => ({
   getArticleList: vi.fn(),
   toggleLike: vi.fn(),
   toggleCollect: vi.fn(),
   getHotTags: vi.fn(),
+  getCategories: vi.fn(),
   getToken: vi.fn(),
   push: vi.fn(),
   query: { value: {} as Record<string, string> },
@@ -16,6 +17,7 @@ const { getArticleList, toggleLike, toggleCollect, getHotTags, getToken, push, q
 vi.mock('@/api/article', () => ({ getArticleList, toggleLike }))
 vi.mock('@/api/collection', () => ({ toggleCollect }))
 vi.mock('@/api/tag', () => ({ getHotTags }))
+vi.mock('@/api/category', () => ({ getCategories }))
 vi.mock('@/utils/request', () => ({ getToken }))
 vi.mock('@/stores/useUserId', () => ({
   default: () => ({ userId: null as number | null }),
@@ -47,6 +49,16 @@ describe('ArticleList（全部文章）', () => {
     query.value = {}
     // 热门标签默认返回空，避免侧栏内容干扰主区断言
     getHotTags.mockResolvedValue({ data: { code: 200, data: [] } })
+    getCategories.mockResolvedValue({
+      data: {
+        code: 200,
+        data: [
+          { id: 1, name: 'Java', articleCount: 0 },
+          { id: 2, name: 'Python', articleCount: 0 },
+          { id: 3, name: '前端工程', articleCount: 0 },
+        ],
+      },
+    })
   })
 
   it('只渲染已发布文章，他人草稿不出现', async () => {
@@ -90,7 +102,7 @@ describe('ArticleList（全部文章）', () => {
     expect(wrapper.findAll('.article-card')).toHaveLength(1)
     expect(wrapper.text()).toContain('乙的文章')
     expect(wrapper.text()).not.toContain('甲的文章')
-    expect(wrapper.find('.filter-bar').exists()).toBe(true)
+    expect(wrapper.find('.filter-block').exists()).toBe(true)
     wrapper.unmount()
   })
 
@@ -134,7 +146,7 @@ describe('ArticleList（全部文章）', () => {
     const wrapper = mountList()
     await flushPromises()
 
-    const footer = wrapper.find('.article-footer').text()
+    const footer = wrapper.find('.article-card .metrics').text()
     expect(footer).toContain('128')
     expect(footer).toContain('12')
     expect(footer).toContain('7')
@@ -149,8 +161,9 @@ describe('ArticleList（全部文章）', () => {
     const wrapper = mountList()
     await flushPromises()
 
-    expect(wrapper.find('.like-button').classes()).toContain('liked')
-    expect(wrapper.find('.collect-button').classes()).toContain('collected')
+    const metricButtons = wrapper.findAll('.metric-btn')
+    expect(metricButtons[0].classes()).toContain('liked')
+    expect(metricButtons[1].classes()).toContain('collected')
     wrapper.unmount()
   })
 
@@ -163,12 +176,13 @@ describe('ArticleList（全部文章）', () => {
 
     const wrapper = mountList()
     await flushPromises()
-    await wrapper.find('.collect-button').trigger('click')
+    await wrapper.findAll('.metric-btn')[1].trigger('click')
     await flushPromises()
 
     expect(toggleCollect).toHaveBeenCalledWith(1)
-    expect(wrapper.find('.collect-button').classes()).toContain('collected')
-    expect(wrapper.find('.collect-button').text()).toContain('8')
+    const collectButton = wrapper.findAll('.metric-btn')[1]
+    expect(collectButton.classes()).toContain('collected')
+    expect(collectButton.text()).toContain('8')
     wrapper.unmount()
   })
 
@@ -178,7 +192,7 @@ describe('ArticleList（全部文章）', () => {
 
     const wrapper = mountList()
     await flushPromises()
-    await wrapper.find('.collect-button').trigger('click')
+    await wrapper.findAll('.metric-btn')[1].trigger('click')
     await flushPromises()
 
     expect(toggleCollect).not.toHaveBeenCalled()
@@ -191,9 +205,9 @@ describe('ArticleList（全部文章）', () => {
       data: {
         code: 200,
         data: [
-          article({ id: 1, title: 'Vue 实践', categoryId: 1 }),
+          article({ id: 1, title: 'Vue 实践', categoryId: 3 }),
           article({ id: 2, title: 'Python 爬虫', categoryId: 2 }),
-          article({ id: 3, title: 'Vue 路由', categoryId: 1 }),
+          article({ id: 3, title: 'Vue 路由', categoryId: 3 }),
         ],
       },
     })
@@ -201,7 +215,7 @@ describe('ArticleList（全部文章）', () => {
     const wrapper = mountList()
     await flushPromises()
 
-    const items = wrapper.findAll('.cat-item')
+    const items = wrapper.findAll('.sel-chip')
     expect(items[0].text()).toContain('全部')
     expect(items[0].text()).toContain('3')
     const frontend = items.find((item) => item.text().includes('前端工程'))
@@ -210,7 +224,7 @@ describe('ArticleList（全部文章）', () => {
     await frontend?.trigger('click')
     expect(wrapper.findAll('.article-card')).toHaveLength(2)
     expect(wrapper.text()).not.toContain('Python 爬虫')
-    expect(wrapper.findAll('.cat-item')[0].classes()).not.toContain('is-active')
+    expect(wrapper.findAll('.sel-chip')[0].classes()).not.toContain('on')
     wrapper.unmount()
   })
 
@@ -231,24 +245,11 @@ describe('ArticleList（全部文章）', () => {
     expect(wrapper.text()).toContain('第 6 篇文章')
     expect(wrapper.text()).not.toContain('第 7 篇文章')
 
-    const secondPage = wrapper.findAll('.pager-num').find((node) => node.text() === '2')
+    const secondPage = wrapper.findAll('.pager button').find((node) => node.text() === '2')
     await secondPage?.trigger('click')
 
     expect(wrapper.findAll('.article-card')).toHaveLength(2)
     expect(wrapper.text()).toContain('第 7 篇文章')
-    wrapper.unmount()
-  })
-
-  it('网格/列表切换改变卡片排列容器', async () => {
-    getArticleList.mockResolvedValue({ data: { code: 200, data: [article({ id: 1 })] } })
-
-    const wrapper = mountList()
-    await flushPromises()
-
-    expect(wrapper.find('.card-grid').classes()).toContain('card-grid--grid')
-    const listButton = wrapper.findAll('.view-btn')[1]
-    await listButton.trigger('click')
-    expect(wrapper.find('.card-grid').classes()).toContain('card-grid--list')
     wrapper.unmount()
   })
 

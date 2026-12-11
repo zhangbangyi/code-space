@@ -7,38 +7,27 @@
         <span class="login-link" @click="login">登录</span>
       </div>
     </div>
-    <div v-else>
-      <div v-if="parentId" class="reply-to">回复 @{{ getCurrentParentAuthor() }}</div>
-      <a-comment class="comment-editor">
-        <template #avatar>
-          <a-avatar
-            class="user-avatar"
-            src="https://p26-passport.byteacctimg.com/img/user-avatar/349270a573badebe73096ca0c5d88661~150x150.awebp"
-            alt="默认头像"
-          />
-        </template>
-        <template #content>
-          <a-form-item>
-            <a-textarea
-              v-model:value="value"
-              :rows="4"
-              :placeholder="parentId ? '写下你的回复...' : '写下你的评论...'"
-              style="border-radius: 6px"
-            />
-          </a-form-item>
-          <div class="form-footer">
-            <a-button
-              class="submit-button"
-              html-type="submit"
-              :loading="submitting"
-              type="primary"
-              @click="handleSubmit"
-            >
-              {{ parentId ? '回复' : '评论' }}
-            </a-button>
-          </div>
-        </template>
-      </a-comment>
+    <div v-else class="comment-form">
+      <span class="mini-avatar">我</span>
+      <div class="form-main">
+        <div v-if="parentId" class="reply-to">回复 @{{ getCurrentParentAuthor() }}</div>
+        <textarea
+          v-model="value"
+          class="g-input comment-input"
+          :rows="parentId ? 3 : 4"
+          :placeholder="parentId ? '写下你的回复…' : '写下你的评论…'"
+        ></textarea>
+        <div class="form-footer">
+          <button
+            type="button"
+            class="btn-primary submit-button"
+            :disabled="submitting"
+            @click="handleSubmit"
+          >
+            {{ parentId ? '回复' : '评论' }}
+          </button>
+        </div>
+      </div>
     </div>
   </div>
   <LoginDialog v-model:dialog-visible="dialogFormVisible" />
@@ -123,90 +112,147 @@ const login = async () => {
   width: 100%;
 }
 
+/* ---------- 登录引导 ---------- */
 .login-prompt {
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100px;
-  background-color: #f8f9fa;
-  border-radius: 8px;
-  border: 1px solid #e9ecef;
+  padding: 26px 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px dashed var(--glass-border);
+  border-radius: var(--radius-sm);
 }
 
 .login-text {
   text-align: center;
-  color: #495057;
+  color: var(--ink-dim);
+  font-size: 13.5px;
 }
 
 .login-link {
-  color: #1890ff;
+  color: var(--cyan);
   cursor: pointer;
-  font-weight: 500;
-  margin-left: 5px;
+  font-weight: 600;
+  margin-left: 6px;
   transition: color 0.3s;
 }
 
 .login-link:hover {
-  color: #40a9ff;
+  color: var(--brand-dark);
 }
 
-.comment-editor {
-  background-color: #fff;
-  border: 1px solid #e9ecef;
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-  transition: box-shadow 0.3s ease;
+/* ---------- 评论表单（原型 .comment-form：mini-avatar + 输入区 + 提交按钮） ---------- */
+.comment-form {
+  margin-top: 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
 }
 
-.comment-editor:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.user-avatar {
-  width: 40px;
-  height: 40px;
+.mini-avatar {
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  margin-right: 12px;
-  object-fit: cover;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0b0d1c;
+  background: linear-gradient(135deg, var(--amber), var(--magenta));
+  user-select: none;
 }
 
-.submit-button {
-  background-color: #1890ff;
-  border-color: #1890ff;
-  transition: all 0.3s;
+.form-main {
+  flex: 1;
+  min-width: 0;
 }
 
-.submit-button:hover {
-  background-color: #40a9ff;
-  border-color: #40a9ff;
+/* 玻璃输入框（原型 .g-input） */
+.g-input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.8;
+  outline: none;
+  resize: vertical;
+  min-height: 72px;
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s,
+    background 0.3s;
+}
+
+.g-input::placeholder {
+  color: var(--ink-faint);
+}
+
+.g-input:focus {
+  border-color: rgba(89, 227, 255, 0.5);
+  box-shadow:
+    0 0 0 3px rgba(89, 227, 255, 0.12),
+    0 0 0 1px rgba(89, 227, 255, 0.5) inset;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .reply-to {
-  background-color: #e6f7ff;
-  border: 1px solid #91d5ff;
-  border-radius: 4px;
-  padding: 8px 12px;
-  margin-bottom: 15px;
-  font-size: 14px;
-  color: #1890ff;
+  display: inline-flex;
+  margin-bottom: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(89, 227, 255, 0.1);
+  border: 1px solid rgba(89, 227, 255, 0.3);
+  font-size: 12.5px;
+  color: var(--cyan);
 }
 
 .form-footer {
   display: flex;
   justify-content: flex-end;
-  margin-top: 15px;
+  margin-top: 12px;
+}
+
+/* 主按钮：原型渐变胶囊 */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 26px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--violet) 70%, var(--magenta));
+  background-size: 160% 100%;
+  box-shadow: 0 6px 24px rgba(120, 160, 255, 0.4);
+  transition: all 0.35s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-position: 90% 0;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px rgba(150, 130, 255, 0.55);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* 响应式调整 */
 @media (max-width: 768px) {
-  .comment-editor {
-    padding: 15px;
-  }
-
-  .user-avatar {
+  .mini-avatar {
     width: 32px;
     height: 32px;
+    font-size: 12px;
   }
 }
 </style>

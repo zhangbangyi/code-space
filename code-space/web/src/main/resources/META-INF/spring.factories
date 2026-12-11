@@ -1,2 +1,2 @@
 org.springframework.boot.env.EnvironmentPostProcessor=\
-com.zby.ai.config.DashScopeAutoConfigurationEnvironmentPostProcessor
+com.zby.agent.config.DashScopeAutoConfigurationEnvironmentPostProcessor

@@ -1,6 +1,6 @@
 <template>
   <header class="header-container">
-    <div class="header-inner page-container">
+    <div class="header-inner">
       <button class="brand" type="button" @click="go('/layout/articleHome')">
         <span class="brand-mark">C</span><span>CodeSpace</span>
       </button>
@@ -158,70 +158,91 @@ onBeforeUnmount(() => window.removeEventListener('profile-updated', handleProfil
 </script>
 
 <style scoped>
+/* 胶囊导航：容器只负责定位，胶囊本体接收指针事件，两侧空隙不挡内容 */
 .header-container {
   position: fixed;
   inset: 0 0 auto;
   z-index: 1000;
-  height: 72px;
-  border-bottom: 1px solid var(--glass-border);
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: 0 10px 30px -24px rgba(28, 25, 23, 0.45);
+  padding-top: 14px;
+  pointer-events: none;
 }
 .header-inner {
-  height: 100%;
+  pointer-events: auto;
+  height: 62px;
+  width: min(1200px, 92vw);
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 28px;
+  gap: 20px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow:
+    0 18px 50px rgba(4, 6, 20, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
   padding: 0;
   border: 0;
   color: var(--ink);
   background: transparent;
-  font: 600 18px var(--font-display);
   cursor: pointer;
   white-space: nowrap;
 }
 .brand-mark {
   display: inline-grid;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   place-items: center;
-  border-radius: 6px;
-  color: #fff;
-  background: var(--brand);
-  font: 700 18px var(--font-display);
+  border-radius: 12px;
+  color: #0b0d1c;
+  background: conic-gradient(from 210deg, var(--cyan), var(--violet), var(--magenta), var(--amber), var(--cyan));
+  box-shadow:
+    0 4px 18px rgba(167, 139, 255, 0.5),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  font:
+    800 15px var(--font-latin);
+}
+.brand > span:last-child {
+  font:
+    700 19px var(--font-latin);
+  letter-spacing: 0.02em;
 }
 .desktop-nav {
   display: flex;
   align-items: center;
   gap: 4px;
   flex: 1;
+  flex-wrap: wrap;
 }
 .desktop-nav button,
 .mobile-panel button {
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-dim);
   cursor: pointer;
 }
 .desktop-nav button {
-  padding: 8px 0;
-  border-radius: 0;
+  padding: 8px 15px;
+  border-radius: 999px;
   font-size: 14px;
+  transition: all 0.3s;
 }
-.desktop-nav button + button {
-  margin-left: 27px;
+.desktop-nav button:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
 }
-.desktop-nav button:hover,
 .desktop-nav button.active {
-  color: var(--brand);
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--mint));
+  font-weight: 600;
 }
 .header-actions {
   display: flex;
@@ -232,14 +253,18 @@ onBeforeUnmount(() => window.removeEventListener('profile-updated', handleProfil
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 160px;
   width: 206px;
-  padding: 8px 10px;
-  border: 1px solid var(--glass-border);
-  border-radius: 6px;
-  background: var(--glass-soft);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  color: var(--muted);
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-faint);
+  transition: all 0.3s;
+}
+.search-wrap:focus-within {
+  border-color: rgba(89, 227, 255, 0.5);
+  color: var(--ink-dim);
 }
 .search-wrap input {
   width: 100%;
@@ -249,18 +274,23 @@ onBeforeUnmount(() => window.removeEventListener('profile-updated', handleProfil
   background: transparent;
   font-size: 13px;
 }
+.search-wrap input::placeholder {
+  color: var(--ink-faint);
+}
 kbd {
-  padding: 1px 5px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  color: var(--warm-500);
-  font-size: 11px;
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
 }
 .create-button {
-  border-radius: 10px;
+  border-radius: 999px;
 }
 .login-button {
-  color: var(--navy);
+  color: var(--cyan);
 }
 .avatar-button {
   display: flex;
@@ -270,6 +300,12 @@ kbd {
   background: transparent;
   color: var(--ink);
   cursor: pointer;
+}
+.avatar-button :deep(.el-avatar) {
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, var(--amber), var(--magenta));
+  color: #0b0d1c;
+  font-weight: 700;
 }
 .avatar-name {
   max-width: 90px;
@@ -286,9 +322,6 @@ kbd {
   .desktop-nav {
     display: none;
   }
-  .header-inner {
-    justify-content: space-between;
-  }
   .mobile-menu {
     display: inline-flex;
     padding: 6px;
@@ -298,26 +331,37 @@ kbd {
     cursor: pointer;
   }
   .mobile-panel {
+    pointer-events: auto;
     display: grid;
     gap: 4px;
+    width: min(1200px, 92vw);
+    margin: 10px auto 0;
     padding: 12px;
-    border-bottom: 1px solid var(--glass-border);
-    background: var(--glass-strong);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    box-shadow: var(--glass-shadow);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    background: rgba(16, 19, 38, 0.9);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: 0 18px 50px rgba(4, 6, 20, 0.45);
   }
   .mobile-panel button {
     padding: 10px;
+    border-radius: 12px;
     text-align: left;
+  }
+  .mobile-panel button:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--ink);
   }
 }
 @media (max-width: 640px) {
-  .page-container {
-    width: calc(100% - 24px);
+  .header-inner {
+    gap: 10px;
+    padding: 0 14px;
   }
   .search-wrap {
     width: 38px;
+    min-width: 38px;
     padding: 8px;
   }
   .search-wrap input,
@@ -328,9 +372,6 @@ kbd {
   }
   .create-button {
     padding: 9px;
-  }
-  .header-inner {
-    gap: 10px;
   }
 }
 </style>

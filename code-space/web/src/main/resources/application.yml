@@ -35,7 +35,7 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/blogdb_test?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: ${SPRING_DATASOURCE_USERNAME:root}
-    password: ${SPRING_DATASOURCE_PASSWORD:}
+    password: ${SPRING_DATASOURCE_PASSWORD:root}
 
   data:
     mongodb:
@@ -45,12 +45,13 @@ spring:
       port: ${SPRING_DATA_REDIS_PORT:6379}
       database: ${SPRING_DATA_REDIS_DATABASE:0}
 
-  ai:
+  agent:
     dashscope:
-      api-key: ${DASHSCOPE_API_KEY:}
-      chat:
-        enabled: ${APP_AI_ENABLED:false}
-        model: ${DASHSCOPE_MODEL:qwen-max}
+      # 推荐用占位符从环境变量注入，避免明文 Key 提交到 Git；本地测试也可直接填值
+      api-key: ${DASHSCOPE_API_KEY:sk-a7b94af9d1449f1ab609218963d5b4375a2b3c506c5e122b355e9c7f51a9f6c4}
+      # 自定义地址 / Endpoint（例如私有化网关、代理地址或兼容接口地址，留空则走默认地址）
+      base-url: https://www.string.ink/v1
+      model-name: gpt-6.1-sol
 
 mybatis-plus:
   global-config:

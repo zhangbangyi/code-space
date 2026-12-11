@@ -1,64 +1,65 @@
 <template>
-  <div class="user-introduce">
-    <h2>个人资料</h2>
-    <el-form :model="form" label-width="100px" style="max-width: 600px">
-      <!-- 基本信息 -->
-      <h3>基本信息</h3>
-      <!-- 头像居中 -->
-      <el-form-item label="" prop="avatar" style="margin-left: 150px; margin-bottom: 20px">
-        <el-avatar :size="80" :src="circleUrl" />
-      </el-form-item>
-      <el-form-item label="用户名" prop="username" required>
-        <el-input v-model="form.username" placeholder="请输入用户名" maxlength="20" show-word-limit />
-      </el-form-item>
+  <div class="intro-panel">
+    <div class="section-heading">
+      <div class="heading-main">
+        <el-avatar :size="40" :src="circleUrl" class="heading-avatar" />
+        <div>
+          <span class="eyebrow">Quick Edit</span>
+          <h3>快速编辑</h3>
+        </div>
+      </div>
+      <p class="intro-sub">与上方表单同步的个人资料精简编辑面板</p>
+    </div>
 
-      <el-form-item label="性别" prop="sex" required>
-        <el-select v-model="form.sex" placeholder="请选择性别">
-          <el-option v-for="item in options" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
-      <!-- 手机号 -->
-      <el-form-item label="手机号" prop="phone" required>
-        <el-input v-model="form.phone" placeholder="请输入手机号" maxlength="11" show-word-limit />
-      </el-form-item>
-      <!-- 邮箱 -->
-      <el-form-item label="邮箱" prop="email" required>
-        <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="50" show-word-limit />
-      </el-form-item>
-      <!-- 出生年月日 -->
-      <el-form-item label="出生日期" prop="date">
-        <el-date-picker
-          v-model="form.date"
-          style="width: 600px"
-          placeholder="选择日期"
-          format="YYYY-MM-DD"
-          value-format="YYYY-MM-DD"
-          :disabled-date="(time) => time.getTime() > Date.now()"
-        />
-      </el-form-item>
-      <!-- 社交媒体 -->
-      <el-form-item label="社交媒体" prop="socialMedia">
-        <el-input v-model="form.socialMedia" placeholder="请输入社交媒体账号" maxlength="50" show-word-limit />
-      </el-form-item>
-      <!-- 所在地点 -->
-      <el-form-item label="所在地点" prop="location">
-        <el-input v-model="form.location" placeholder="请输入所在地点" maxlength="50" show-word-limit />
-      </el-form-item>
-      <el-form-item label="个人介绍" prop="introduction">
+    <el-form :model="form" label-position="top" class="intro-form" @submit.prevent>
+      <!-- 基本信息 -->
+      <div class="form-grid">
+        <el-form-item class="field" label="用户名" prop="username" required>
+          <el-input v-model="form.username" placeholder="请输入用户名" maxlength="20" show-word-limit />
+        </el-form-item>
+        <el-form-item class="field" label="性别" prop="sex" required>
+          <el-select v-model="form.sex" placeholder="请选择性别">
+            <el-option v-for="item in options" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="field" label="手机号" prop="phone" required>
+          <el-input v-model="form.phone" placeholder="请输入手机号" maxlength="11" show-word-limit />
+        </el-form-item>
+        <el-form-item class="field" label="邮箱" prop="email" required>
+          <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="50" show-word-limit />
+        </el-form-item>
+        <el-form-item class="field" label="出生日期" prop="date">
+          <el-date-picker
+            v-model="form.date"
+            placeholder="选择日期"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            :disabled-date="(time) => time.getTime() > Date.now()"
+          />
+        </el-form-item>
+        <el-form-item class="field" label="所在地点" prop="location">
+          <el-input v-model="form.location" placeholder="请输入所在地点" maxlength="50" />
+        </el-form-item>
+        <el-form-item class="field field-full" label="社交媒体" prop="socialMedia">
+          <el-input v-model="form.socialMedia" placeholder="请输入社交媒体账号" maxlength="50" />
+        </el-form-item>
+      </div>
+      <el-form-item class="field" label="个人介绍" prop="introduction">
         <el-input
           v-model="form.introduction"
           type="textarea"
+          :rows="3"
+          resize="none"
           placeholder="请填写职业技能、擅长的事情、兴趣爱好等"
           maxlength="100"
           show-word-limit
-          :rows="4"
         />
       </el-form-item>
-      <el-form-item>
+      <div class="form-actions">
         <el-button type="primary" :loading="saving" @click="onSubmit">保存</el-button>
         <el-button :disabled="loading" @click="onReset">重置</el-button>
         <el-button :disabled="loading" @click="onCancel">取消</el-button>
-      </el-form-item>
+      </div>
     </el-form>
   </div>
 </template>
@@ -152,73 +153,80 @@ onMounted(loadProfile)
 </script>
 
 <style scoped>
-.user-introduce {
-  width: 100%;
-  max-width: 600px;
-  padding: 20px;
-  border: #d9d9d9 1px solid;
-  border-radius: 6px;
-  background-color: #fff;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+/* 作为 Profile 表单卡的内嵌面板，融入 id-card / form-card 玻璃风格 */
+.intro-panel {
+  margin-top: 16px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
 }
-
-h2 {
-  margin-bottom: 20px;
-  font-size: 20px;
-}
-
-h3 {
-  margin-top: 30px;
-  margin-bottom: 10px;
-  font-size: 16px;
-}
-
-.el-form-item {
-  margin-bottom: 20px;
-}
-
-.avatar-upload {
+.section-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 20px;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 12px;
 }
-
-.avatar-uploader .avatar {
-  width: 100px;
-  height: 100px;
-  display: block;
+.heading-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-
-.avatar-uploader .el-upload {
-  border: 1px dashed #d9d9d9;
-  border-radius: 6px;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
+.heading-avatar {
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.4);
 }
-
-.avatar-uploader .el-upload:hover {
-  border-color: #409eff;
+.intro-panel h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 900;
+  margin: 4px 0 0;
 }
-
-.avatar-uploader-icon {
-  font-size: 28px;
-  color: #8c939d;
-  width: 100px;
-  height: 100px;
-  line-height: 100px;
-  text-align: center;
+.intro-sub {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-faint);
 }
-
-.upload-tips {
-  text-align: center;
-  font-size: 14px;
-  color: #606266;
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
 }
-
-.input-new-tag {
-  width: 90px;
-  vertical-align: bottom;
+.field-full {
+  grid-column: 1 / -1;
+}
+.intro-form :deep(.el-form-item.field) {
+  margin-bottom: 11px;
+}
+.intro-form :deep(.el-form-item__label) {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+  padding-bottom: 5px;
+  line-height: 1.4;
+}
+.intro-form :deep(.el-input__wrapper),
+.intro-form :deep(.el-select__wrapper),
+.intro-form :deep(.el-textarea__inner) {
+  font-size: 13.5px;
+}
+.intro-form :deep(.el-select) {
+  width: 100%;
+}
+.intro-form :deep(.el-date-editor.el-input),
+.intro-form :deep(.el-date-editor.el-input__wrapper) {
+  width: 100%;
+}
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+@media (max-width: 620px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

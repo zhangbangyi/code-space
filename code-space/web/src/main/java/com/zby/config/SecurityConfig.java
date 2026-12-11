@@ -76,6 +76,7 @@ public class SecurityConfig {
                                         "/comment/selectComment",
                                         "/tag/hot",
                                         "/tag/list",
+                                        "/category/list",
                                         "/channel/**"
                                 ).permitAll()
                                 .requestMatchers("/monitor/**").hasRole("ADMIN")

@@ -1,129 +1,104 @@
 <template>
-  <div class="chatroom-page">
-    <section class="chatroom">
-      <div class="chatroom-body">
-        <div class="room-column">
-          <!-- 消息流 -->
-          <div ref="listRef" class="message-list">
-            <div v-if="messages.length === 0" class="room-empty">
-              <el-icon class="room-empty__icon"><ChatLineSquare /></el-icon>
-              <h2>聊天室是空的</h2>
-              <p class="muted">{{ isConnected ? '发送第一条消息，让大家看到你' : emptyHint }}</p>
-            </div>
-
-            <div
-              v-for="message in messages"
-              :key="message.id"
-              class="message-row"
-              :class="{ 'is-system': message.type === 'system', 'is-mine': message.isSelf }"
-            >
-              <span v-if="message.type === 'system'" class="system-line">{{ message.content }}</span>
-
-              <template v-else>
-                <span v-if="!message.isSelf" class="bubble-avatar">{{ initialOf(message.senderName) }}</span>
-                <div class="bubble-column">
-                  <div class="bubble-meta">
-                    <span v-if="!message.isSelf" class="bubble-sender">{{ message.senderName }}</span>
-                    <span class="bubble-time">{{ message.time }}</span>
-                    <span v-if="message.isSelf" class="bubble-sender">我</span>
-                  </div>
-                  <div class="bubble">{{ message.content }}</div>
-                </div>
-                <span v-if="message.isSelf" class="bubble-avatar mine">我</span>
-              </template>
-            </div>
-          </div>
-
-          <!-- 输入区 -->
-          <footer class="composer">
-            <div class="composer-field">
-              <el-input
-                v-model="messageInput"
-                type="textarea"
-                :autosize="{ minRows: 1, maxRows: 4 }"
-                :placeholder="isConnected ? '输入消息，Enter 发送 / Shift+Enter 换行' : '连接后可发送消息'"
-                :disabled="!isConnected"
-                resize="none"
-                @keydown.enter.exact.prevent="sendMessage"
-              />
-              <button
-                type="button"
-                class="send-btn"
-                :disabled="!isConnected || !messageInput.trim()"
-                aria-label="发送"
-                @click="sendMessage"
-              >
-                <el-icon><Promotion /></el-icon>
-              </button>
-            </div>
-            <p class="composer-tip">
-              <template v-if="isConnected">按 Enter 发送，Shift + Enter 换行</template>
-              <template v-else>
-                {{ connectionStatusText }}，
-                <button type="button" class="tip-link" @click="connect">重新连接</button>
-              </template>
-            </p>
-          </footer>
+  <div class="chat-page page-container">
+    <div class="chat-layout">
+      <!-- 主聊天面板 -->
+      <div class="chat-main glass">
+        <div class="chat-topbar">
+          <b class="title">💬 聊天室</b>
+          <span class="conn-chip" :class="{ on: isConnected }">
+            <i></i>{{ isConnected ? '已连接' : connectionStatusText }}
+          </span>
+          <span class="conn-chip count-chip">在线 {{ onlineCount }} 人</span>
+          <span class="spacer"></span>
+          <button type="button" class="btn-ghost refresh-btn" @click="reconnect">⟳ 刷新</button>
         </div>
 
-        <!-- 在线成员 -->
-        <aside class="online-panel">
-          <div class="panel-head">
-            <h2 class="panel-title">在线成员 · {{ onlineCount }}</h2>
-            <div class="panel-actions">
-              <button
-                type="button"
-                class="panel-btn"
-                title="清空消息"
-                :disabled="messages.length === 0"
-                @click="clearMessages"
-              >
-                <el-icon><Delete /></el-icon>
-              </button>
-              <button
-                type="button"
-                class="panel-btn"
-                title="断开连接"
-                :disabled="!isConnected"
-                @click="closeConnection"
-              >
-                <el-icon><SwitchButton /></el-icon>
-              </button>
-            </div>
+        <div ref="listRef" class="chat-stream">
+          <div v-if="messages.length === 0" class="chat-empty">
+            <el-icon class="chat-empty__icon"><ChatLineSquare /></el-icon>
+            <h2>聊天室是空的</h2>
+            <p>{{ isConnected ? '发送第一条消息，让大家看到你' : emptyHint }}</p>
           </div>
 
-          <div v-if="onlineUsers.length" class="online-list">
+          <template v-for="message in messages" :key="message.id">
+            <span v-if="message.type === 'system'" class="sys-chip">{{ message.content }}</span>
+            <div v-else class="msg-row" :class="{ me: message.isSelf }">
+              <span class="mini-avatar">{{ initialOf(message.senderName) }}</span>
+              <div class="msg-body">
+                <div class="m-name">{{ message.senderName }} · {{ message.time }}</div>
+                <div class="msg-bubble">{{ message.content }}</div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <div class="chat-inputbar">
+          <div class="chat-input-row">
+            <el-input
+              v-model="messageInput"
+              type="textarea"
+              :autosize="{ minRows: 1, maxRows: 4 }"
+              :placeholder="isConnected ? '输入消息…' : '连接后可发送消息…'"
+              :disabled="!isConnected"
+              resize="none"
+              @keydown.enter.exact.prevent="sendMessage"
+            />
+            <button type="button" class="emo" title="表情" @click="insertEmoji">😊</button>
+            <button
+              type="button"
+              class="btn-primary send-btn"
+              :disabled="!isConnected || !messageInput.trim()"
+              @click="sendMessage"
+            >
+              发送 ➤
+            </button>
+          </div>
+          <p class="chat-hint">
+            <template v-if="isConnected"><b>● 已连接</b> · Enter 发送 · Shift + Enter 换行</template>
+            <template v-else>
+              {{ connectionStatusText }}，
+              <button type="button" class="hint-link" @click="reconnect">重新连接</button>
+            </template>
+          </p>
+        </div>
+      </div>
+
+      <!-- 右侧：在线成员 / 公告 -->
+      <aside class="chat-side">
+        <div class="side-card glass">
+          <h3><i class="dot-mint"></i>在线成员 · {{ onlineCount }}</h3>
+          <div v-if="onlineUsers.length" class="member-list">
             <div
               v-for="user in onlineUsers"
               :key="user.id"
-              class="user-item"
+              class="member-row"
               :class="{ 'is-self': user.id === currentUserId }"
             >
-              <span class="user-avatar">{{ user.id === currentUserId ? '我' : initialOf(user.name) }}</span>
-              <div class="user-meta">
-                <p class="user-name">{{ user.name }}</p>
-                <p class="user-state">在线</p>
+              <span class="mini-avatar md">{{ initialOf(user.name) }}</span>
+              <div class="m-meta">
+                <b>{{ user.name }}</b>
+                <small>{{ user.id === currentUserId ? '我 · 刚刚活跃' : '刚刚活跃' }}</small>
               </div>
-              <span class="presence"></span>
+              <span class="st st-mint"></span>
             </div>
           </div>
-          <p v-else class="online-empty muted">还没有人在聊天室</p>
+          <p v-else class="side-empty">还没有人加入聊天室</p>
+        </div>
 
-          <div class="panel-note">
-            <div class="note-card">
-              <h3>聊天室公告</h3>
-              <p>请文明交流，禁止发布违规内容。技术讨论欢迎随时发起。</p>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </section>
+        <div class="side-card glass announce-card">
+          <h3><i class="dot-amber"></i>聊天室公告</h3>
+          <p class="announce-text">
+            请文明发言，禁止发布违法内容。技术讨论欢迎直接贴代码，生活闲聊请保持善意。
+          </p>
+        </div>
+      </aside>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { ChatLineSquare, Delete, Promotion, SwitchButton } from '@element-plus/icons-vue'
+import { ChatLineSquare } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/authStore'
 import router from '@/router'
 import { API_BASE_URL } from '@/utils/request'
@@ -230,6 +205,15 @@ const connect = () => {
   }
 }
 
+/** 顶栏「⟳ 刷新」：断开旧连接后重新握手 */
+const reconnect = () => {
+  if (ws.value) {
+    ws.value.close()
+    ws.value = null
+  }
+  connect()
+}
+
 const handleMessage = (data) => {
   if (typeof data !== 'string') return
 
@@ -275,6 +259,10 @@ const sendMessage = () => {
   messageInput.value = ''
 }
 
+const insertEmoji = () => {
+  messageInput.value += '😊'
+}
+
 const closeConnection = () => {
   if (ws.value) {
     ws.value.close()
@@ -292,71 +280,303 @@ onUnmounted(closeConnection)
 </script>
 
 <style scoped>
-.chatroom-page {
-  padding: 24px;
-}
-
-/* 实底卡片：与文章列表/创作中心同一套配方（不用玻璃层） */
-.chatroom {
-  max-width: 1152px;
-  min-height: 560px;
-  height: calc(100vh - var(--header-offset) - 124px);
-  margin: 0 auto;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-static);
-}
-
-.chatroom-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  height: 100%;
-}
-.room-column {
+/* ---------- 页面容器（fit：整列锁定，内部滚动） ---------- */
+.chat-page {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  border-right: 1px solid var(--line);
+  padding-top: 24px;
+  padding-bottom: 24px;
 }
 
-/* ---------- 消息流 ---------- */
-.message-list {
+.chat-layout {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 22px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.chat-main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+/* ---------- 顶栏 ---------- */
+.chat-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  flex: none;
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+}
+.chat-topbar b.title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 900;
+}
+.conn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  color: var(--ink-dim);
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.conn-chip.on {
+  border-color: rgba(125, 255, 196, 0.3);
+  color: var(--mint);
+  background: rgba(125, 255, 196, 0.1);
+}
+.conn-chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+.conn-chip.on i {
+  background: var(--mint);
+  box-shadow: 0 0 10px var(--mint);
+  animation: pulse 2s infinite;
+}
+.chat-topbar .spacer {
+  flex: 1;
+}
+.btn-ghost {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.11);
+  transform: translateY(-2px);
+}
+.btn-primary {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 11px 24px;
+  border: none;
+  border-radius: 999px;
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--violet) 70%, var(--magenta));
+  background-size: 160% 100%;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(120, 160, 255, 0.4);
+  transition: all 0.35s;
+}
+.btn-primary:hover:not(:disabled) {
+  background-position: 90% 0;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px rgba(150, 130, 255, 0.55);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- 消息流（fit：撑满面板高度，内部滚动） ---------- */
+.chat-stream {
   display: flex;
   flex: 1;
   min-height: 0;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px;
+  gap: 16px;
+  padding: 24px 26px 16px;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--soft);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
-.room-empty {
+.chat-stream::-webkit-scrollbar {
+  width: 5px;
+}
+.chat-stream::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.chat-empty {
   margin: auto;
+  color: var(--ink-faint);
   text-align: center;
-  color: var(--muted);
 }
-.room-empty__icon {
+.chat-empty__icon {
   font-size: 46px;
-  color: var(--brand-pale);
+  color: var(--ink-faint);
+  opacity: 0.7;
 }
-.room-empty h2 {
+.chat-empty h2 {
   margin: 12px 0 4px;
-  font: 600 18px var(--font-display);
   color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
 }
-.room-empty p {
+.chat-empty p {
   margin: 0;
   font-size: 13px;
 }
 
-.message-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+.sys-chip {
+  align-self: center;
+  padding: 6px 16px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  color: var(--ink-faint);
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-align: center;
   animation: message-in 0.22s ease;
+}
+.chat-divider {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  align-self: center;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.chat-divider::before,
+.chat-divider::after {
+  content: '';
+  width: 64px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mini-avatar {
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  color: #0b0d1c;
+  background: linear-gradient(135deg, var(--amber), var(--magenta));
+  font-size: 11px;
+  font-weight: 700;
+}
+.mini-avatar.md {
+  width: 34px;
+  height: 34px;
+  font-size: 12.5px;
+}
+
+.msg-row {
+  display: flex;
+  gap: 12px;
+  max-width: 84%;
+  animation: message-in 0.22s ease;
+}
+.msg-row.me {
+  flex-direction: row-reverse;
+  align-self: flex-end;
+}
+.msg-row .mini-avatar {
+  width: 36px;
+  height: 36px;
+  margin-top: 22px;
+  font-size: 13px;
+}
+.msg-body {
+  min-width: 0;
+}
+.msg-body .m-name {
+  margin-bottom: 6px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.msg-row.me .m-name {
+  text-align: right;
+}
+.msg-bubble {
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  border-top-left-radius: 4px;
+  color: var(--ink-dim);
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 13.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-shadow: 0 6px 18px rgba(4, 6, 20, 0.3);
+}
+.msg-row.me .msg-bubble {
+  border-color: rgba(167, 139, 255, 0.35);
+  border-radius: 16px;
+  border-top-right-radius: 4px;
+  color: var(--ink);
+  background: linear-gradient(120deg, rgba(167, 139, 255, 0.32), rgba(89, 227, 255, 0.22));
+}
+.msg-bubble .code {
+  padding: 2px 8px;
+  border: 1px solid rgba(125, 255, 196, 0.22);
+  border-radius: 6px;
+  color: var(--mint);
+  background: rgba(125, 255, 196, 0.08);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.msg-time {
+  margin-top: 6px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.msg-row.me .msg-time {
+  text-align: right;
+}
+.typing-bubble {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 14px 16px;
+}
+.typing-bubble i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  animation: tp 1.2s ease-in-out infinite;
+}
+.typing-bubble i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing-bubble i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes tp {
+  30% {
+    opacity: 0.35;
+    transform: translateY(-5px);
+  }
 }
 @keyframes message-in {
   from {
@@ -364,357 +584,238 @@ onUnmounted(closeConnection)
     transform: translateY(6px);
   }
 }
-.message-row.is-system {
-  justify-content: center;
-}
-.system-line {
-  padding: 4px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  background: var(--surface);
-  font-size: 12px;
-}
-.message-row.is-mine {
-  flex-direction: row-reverse;
-}
-
-.bubble-avatar {
-  display: grid;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 999px;
-  color: var(--ink);
-  background: var(--warm-200);
-  font-size: 12px;
-  font-weight: 500;
-}
-.bubble-avatar.mine {
-  color: var(--surface);
-  background: var(--brand);
-}
-
-.bubble-column {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 4px;
-  max-width: min(85%, 560px);
-}
-.message-row.is-mine .bubble-column {
-  align-items: flex-end;
-}
-
-.bubble-meta {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 0 4px;
-}
-.bubble-sender {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-}
-.bubble-time {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.bubble {
-  padding: 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  border-top-left-radius: 6px;
-  color: var(--ink);
-  background: var(--surface);
-  font-size: 14px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.message-row.is-mine .bubble {
-  border-color: var(--brand);
-  border-top-left-radius: var(--radius-lg);
-  border-top-right-radius: 6px;
-  color: var(--surface);
-  background: var(--brand);
-}
-
-/* ---------- 在线成员 ---------- */
-.online-panel {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  background: var(--surface);
-}
-.panel-head {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line);
-}
-.panel-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.panel-actions {
-  display: flex;
-  gap: 4px;
-}
-.panel-btn {
-  display: inline-grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-  transition:
-    color 0.2s,
-    background 0.2s;
-}
-.panel-btn:hover:not(:disabled) {
-  color: var(--ink);
-  background: var(--soft);
-}
-.panel-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.online-list {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.user-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
-}
-.user-item:not(.is-self):hover {
-  background: var(--soft);
-}
-.user-item.is-self {
-  background: var(--brand-soft);
-}
-.user-avatar {
-  display: grid;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 999px;
-  color: var(--ink);
-  background: var(--warm-200);
-  font-size: 12px;
-  font-weight: 500;
-}
-.user-item.is-self .user-avatar {
-  color: var(--surface);
-  background: var(--brand);
-}
-.user-meta {
-  min-width: 0;
-  flex: 1;
-}
-.user-name {
-  margin: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.user-state {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-.presence {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--brand-400);
-}
-.online-empty {
-  margin: 0;
-  padding: 16px 20px;
-  font-size: 13px;
-}
-
-.panel-note {
-  flex-shrink: 0;
-  padding: 16px;
-  border-top: 1px solid var(--line);
-}
-.note-card {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--brand-soft);
-}
-.note-card h3 {
-  margin: 0 0 4px;
-  color: var(--brand-700);
-  font-size: 12px;
-  font-weight: 600;
-}
-.note-card p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
 
 /* ---------- 输入区 ---------- */
-.composer {
-  flex-shrink: 0;
-  padding: 16px;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
+.chat-inputbar {
+  flex: none;
+  padding: 14px 20px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
 }
-.composer-field {
+.chat-input-row {
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 8px 8px 8px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--soft);
+  gap: 10px;
+  align-items: center;
+  padding: 6px 6px 6px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
   transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+    border-color 0.3s,
+    box-shadow 0.3s;
 }
-.composer-field:focus-within {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px var(--brand-ring);
+.chat-input-row:focus-within {
+  border-color: rgba(89, 227, 255, 0.5);
+  box-shadow: 0 0 0 3px rgba(89, 227, 255, 0.1);
 }
-.composer-field :deep(.el-textarea__inner) {
+.chat-input-row :deep(.el-textarea__inner) {
   padding: 6px 0;
+  color: var(--ink);
   background: transparent;
   box-shadow: none;
-  color: var(--ink);
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.6;
 }
-.composer-field :deep(.el-textarea__inner::placeholder) {
-  color: var(--muted);
+.chat-input-row :deep(.el-textarea__inner::placeholder) {
+  color: var(--ink-faint);
 }
-.send-btn {
-  display: inline-grid;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 0;
-  border-radius: 12px;
-  color: var(--surface);
-  background: var(--brand);
-  font-size: 18px;
+.chat-input-row .emo {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  color: var(--ink-dim);
+  background: none;
+  font-size: 17px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.3s;
 }
-.send-btn:hover:not(:disabled) {
-  background: var(--brand-dark);
+.chat-input-row .emo:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
-.send-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.chat-input-row .send-btn {
+  flex: none;
+  padding: 10px 24px;
 }
-.composer-tip {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 12px;
+.chat-hint {
+  margin: 10px 0 0;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
   text-align: center;
 }
-.tip-link {
+.chat-hint b {
+  color: var(--mint);
+  font-weight: 400;
+}
+.hint-link {
   padding: 0;
   border: 0;
-  color: var(--brand);
+  color: var(--cyan);
   background: transparent;
   font: inherit;
   cursor: pointer;
 }
-.tip-link:hover {
+.hint-link:hover {
   text-decoration: underline;
 }
 
-/* ---------- 响应式 ---------- */
-@media (max-width: 768px) {
-  .chatroom-page {
-    padding: 16px;
-  }
-  .chatroom {
-    height: calc(100vh - var(--header-offset) - 32px);
-    border-radius: var(--radius-md);
-  }
-  .chatroom-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-  .room-column {
-    border-right: 0;
-  }
-  .message-list {
-    padding: 16px;
-    gap: 14px;
-  }
-  .online-panel {
-    border-top: 1px solid var(--line);
-  }
-  .online-list {
-    max-height: 132px;
-  }
-  .panel-note {
-    display: none;
-  }
-  .bubble-column {
-    max-width: 82%;
-  }
-  .composer {
-    padding: 12px 16px 14px;
+/* ---------- 右侧：在线成员 / 公告 ---------- */
+.chat-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  overflow-y: auto;
+  position: sticky;
+  top: 96px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.side-card {
+  flex: none;
+  padding: 24px;
+  border-radius: var(--radius-md);
+}
+.side-card h3 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 16px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+.side-card h3 i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.dot-mint {
+  background: var(--mint);
+  box-shadow: 0 0 10px var(--mint);
+}
+.dot-amber {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+.member-list {
+  display: flex;
+  flex-direction: column;
+}
+.member-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+.member-row:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.member-row.is-self {
+  background: rgba(167, 139, 255, 0.14);
+}
+.member-row .m-meta {
+  min-width: 0;
+}
+.member-row .m-meta b {
+  display: block;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.member-row .m-meta small {
+  color: var(--ink-faint);
+  font-size: 11px;
+}
+.member-row .st {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+}
+.st-mint {
+  background: var(--mint);
+  box-shadow: 0 0 8px var(--mint);
+}
+.side-empty {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 12.5px;
+}
+.announce-card {
+  border-color: rgba(255, 196, 107, 0.25);
+  background:
+    linear-gradient(150deg, rgba(255, 196, 107, 0.12), rgba(255, 122, 217, 0.08)),
+    var(--glass);
+}
+.announce-text {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
   }
 }
 
-.message-list::-webkit-scrollbar,
-.online-list::-webkit-scrollbar {
-  width: 6px;
+/* ---------- 窄屏回退（全局 fit 在 ≤1020px 关闭，恢复页面滚动） ---------- */
+@media (max-width: 1020px) {
+  .chat-layout {
+    height: calc(100vh - var(--header-offset) - 88px);
+    min-height: 520px;
+  }
 }
-.message-list::-webkit-scrollbar-track,
-.online-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-.message-list::-webkit-scrollbar-thumb,
-.online-list::-webkit-scrollbar-thumb {
-  background: var(--warm-300);
-  border-radius: 999px;
-}
-.message-list::-webkit-scrollbar-thumb:hover,
-.online-list::-webkit-scrollbar-thumb:hover {
-  background: var(--warm-500);
+@media (max-width: 768px) {
+  .chat-page {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .chat-layout {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    gap: 16px;
+  }
+  .chat-main {
+    height: calc(100vh - var(--header-offset) - 64px);
+    min-height: 460px;
+  }
+  .chat-side {
+    position: static;
+    overflow: visible;
+  }
+  .chat-stream {
+    padding: 18px 16px 12px;
+  }
+  .msg-row {
+    max-width: 92%;
+  }
+  .chat-topbar {
+    padding: 12px 16px;
+  }
+  .chat-inputbar {
+    padding: 12px 12px 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .message-row {
+  .msg-row,
+  .sys-chip {
+    animation: none;
+  }
+  .conn-chip.on i {
     animation: none;
   }
 }

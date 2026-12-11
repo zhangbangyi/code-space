@@ -1,5 +1,5 @@
 <template>
-  <section class="article-feed">
+  <section class="article-list">
     <div v-if="loading" class="loading-list"><el-skeleton v-for="item in 3" :key="item" :rows="4" animated /></div>
     <div v-else-if="errorMessage" class="state-card">
       <el-icon><WarningFilled /></el-icon>
@@ -18,21 +18,18 @@
       :key="article.id || index"
       class="article-card"
       @click="showArticle(article.id)"
+      @pointermove="glow"
     >
-      <div class="article-media" :class="`tone-${index % 4}`">
-        <img v-if="article.coverImage" :src="article.coverImage" :alt="article.title" />
-        <el-icon v-else><component :is="mediaIcons[index % mediaIcons.length]" /></el-icon>
+      <div class="card-top">
+        <span class="card-tag" :class="tagTone(index)">{{ categoryName(article.categoryId) }}</span>
       </div>
-      <div class="article-body">
-        <div class="article-topline">
-          <span class="article-category">{{ categoryName(article.categoryId) }}</span
-          ><time>{{ formatDate(article.createdAt) }}</time>
-        </div>
-        <h3>{{ article.title || '未命名文章' }}</h3>
-        <p>{{ article.summary || '作者还没有填写摘要，点击查看完整内容。' }}</p>
-        <div class="article-footer">
-          <span class="metric"
-            ><el-icon><View /></el-icon>{{ article.viewCount || 0 }}</span
+      <h3>{{ article.title || '未命名文章' }}</h3>
+      <p class="excerpt">{{ article.summary || '作者还没有填写摘要，点击查看完整内容。' }}</p>
+      <div class="card-meta">
+        <span class="mini-avatar" :style="avatarStyle(article.authorName)">{{ avatarChar(article.authorName) }}</span
+        ><span>{{ article.authorName || '匿名作者' }}</span>
+        <div class="metrics">
+          <span>◈ {{ compact(article.viewCount || 0) }}</span
           ><button
             class="like-button"
             :class="{ liked: likedArticles.has(article.id) }"
@@ -40,7 +37,7 @@
             title="点赞"
             @click.stop="toggleLike(article)"
           >
-            <el-icon><StarFilled /></el-icon>{{ article.likeCount || 0 }}</button
+            ♡ {{ article.likeCount || 0 }}</button
           ><button
             class="collect-button"
             :class="{ collected: collectedArticles.has(article.id) }"
@@ -48,10 +45,7 @@
             title="收藏"
             @click.stop="toggleCollect(article)"
           >
-            <el-icon><Collection /></el-icon>{{ article.collectCount || 0 }}</button
-          ><span v-if="article.commentCount" class="metric"
-            ><el-icon><ChatDotRound /></el-icon>{{ article.commentCount }}</span
-          >
+            ☆ {{ article.collectCount || 0 }}</button>
         </div>
       </div>
     </article>
@@ -61,18 +55,10 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  ChatDotRound,
-  Collection,
-  Document,
-  Monitor,
-  MostlyCloudy,
-  StarFilled,
-  View,
-  WarningFilled,
-} from '@element-plus/icons-vue'
+import { Document, WarningFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getArticleList, toggleLike as toggleLikeApi } from '@/api/article'
+import { getCategories } from '@/api/category'
 import { toggleCollect as toggleCollectApi } from '@/api/collection'
 import { getToken } from '@/utils/request'
 
@@ -83,7 +69,7 @@ const loading = ref(false)
 const errorMessage = ref('')
 const likedArticles = ref(new Set())
 const collectedArticles = ref(new Set())
-const mediaIcons = [Document, Monitor, MostlyCloudy]
+const categories = ref([])
 const keyword = computed(() =>
   String(route.query.keyword || '')
     .trim()
@@ -103,12 +89,34 @@ const filteredArticles = computed(() =>
  * 带 keyword 的标签搜索不截断，否则命中超过 3 条时会被静默吃掉。
  */
 const visibleArticles = computed(() => (keyword.value ? filteredArticles.value : filteredArticles.value.slice(0, 3)))
-const categories = { 1: '前端工程', 2: 'Python', 3: 'UI 设计', 4: '后端工程', 5: '云开发', 6: '其他' }
-const categoryName = (id) => categories[id] || '技术笔记'
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
-    : '最近更新'
+const categoryName = (id) => categories.value.find((category) => category.id === id)?.name || '未分类'
+/** 阅读量按原型习惯缩写为 1.2k */
+const compact = (number) => (number > 999 ? `${(number / 1000).toFixed(number > 9999 ? 0 : 1)}k` : number)
+/** 分类胶囊按原型在青/紫/洋红/琥珀四色间轮换 */
+const tagTones = ['', 'v', 'm', 'a']
+const tagTone = (index) => tagTones[index % tagTones.length]
+/** mini-avatar：姓名首字 + 按姓名散列出的极光渐变底 */
+const avatarGradients = [
+  'linear-gradient(135deg, var(--cyan), var(--violet))',
+  'linear-gradient(135deg, var(--amber), var(--magenta))',
+  'linear-gradient(135deg, var(--mint), var(--cyan))',
+  'linear-gradient(135deg, var(--violet), var(--magenta))',
+  'linear-gradient(135deg, var(--magenta), var(--amber))',
+]
+const avatarStyle = (name) => {
+  const text = String(name || '').trim()
+  let hash = 0
+  for (const char of text) hash += char.codePointAt(0)
+  return { background: avatarGradients[hash % avatarGradients.length] }
+}
+const avatarChar = (name) => String(name || '').trim()[0] || '匿'
+/** 原型卡片光晕：跟随指针写入 --mx/--my，点亮卡片 ::before */
+const glow = (event) => {
+  const card = event.currentTarget
+  const rect = card.getBoundingClientRect()
+  card.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+  card.style.setProperty('--my', `${event.clientY - rect.top}px`)
+}
 const showArticle = (id) => id && router.push(`/article/${id}`)
 const goPublish = () => router.push('/layout/articlePublish')
 const getArticle = async () => {
@@ -168,141 +176,178 @@ const toggleCollect = async (article) => {
     ElMessage.error(error.message || '收藏失败')
   }
 }
-onMounted(getArticle)
+const loadCategories = async () => {
+  try {
+    const response = await getCategories()
+    if (response.data.code !== 200) throw new Error(response.data.msg || '分类加载失败')
+    categories.value = response.data.data || []
+  } catch (error) {
+    ElMessage.error(error.message || '分类加载失败')
+  }
+}
+
+onMounted(() => {
+  getArticle()
+  loadCategories()
+})
 defineExpose({ getArticle })
 </script>
 
 <style scoped>
-.article-feed {
+/* ================= 文章卡（原型 310-329 + card-tag 85-89） ================= */
+.article-list {
   display: grid;
-  gap: 24px;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.loading-list,
+.state-card {
+  grid-column: 1 / -1;
 }
 .loading-list {
   display: grid;
   gap: 20px;
-  padding: 20px;
 }
 .article-card {
-  display: flex;
-  gap: 24px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
+  position: relative;
+  overflow: hidden;
+  padding: 24px 24px 20px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  backdrop-filter: blur(var(--blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(150%);
+  box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255, 255, 255, 0.13);
   cursor: pointer;
   transition:
-    transform 0.25s,
-    box-shadow 0.25s;
+    transform 0.45s cubic-bezier(0.22, 0.9, 0.3, 1),
+    box-shadow 0.45s,
+    border-color 0.45s;
+}
+.article-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(420px 200px at var(--mx, 50%) var(--my, 0%), rgba(167, 139, 255, 0.16), transparent 70%);
+  pointer-events: none;
+  transition: opacity 0.5s;
 }
 .article-card:hover {
-  box-shadow: var(--shadow-float);
-  transform: translateY(-2px);
+  transform: translateY(-6px);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: var(--shadow-lift), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
-.article-media {
-  display: grid;
-  flex: 0 0 38%;
-  min-height: 170px;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 8px;
-  color: var(--brand-dark);
-  background: var(--brand-pale);
+.article-card:hover::before {
+  opacity: 1;
 }
-.article-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.article-media :deep(.el-icon) {
-  font-size: 42px;
-  opacity: 0.62;
-}
-.tone-1 {
-  color: var(--warm-700);
-  background: var(--warm-200);
-}
-.tone-2 {
-  color: var(--brand-700);
-  background: var(--brand-100);
-}
-.tone-3 {
-  color: var(--warm-700);
-  background: var(--warm-300);
-}
-.article-body {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.article-topline {
+.card-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 14px;
 }
-.article-category {
-  padding: 2px 8px;
-  border-radius: 4px;
-  color: var(--brand-dark);
-  background: var(--brand-soft);
-  font-size: 12px;
-  font-weight: 600;
+.card-tag {
+  padding: 5px 13px;
+  border: 1px solid rgba(89, 227, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(89, 227, 255, 0.12);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
 }
-.article-topline time {
-  color: var(--muted);
-  font-size: 12px;
+.card-tag.v {
+  background: rgba(167, 139, 255, 0.13);
+  color: var(--violet);
+  border-color: rgba(167, 139, 255, 0.32);
 }
-.article-body h3 {
-  margin: 12px 0 8px;
-  font: 600 clamp(20px, 2.4vw, 27px)/1.25 var(--font-display);
+.card-tag.m {
+  background: rgba(255, 122, 217, 0.12);
+  color: var(--magenta);
+  border-color: rgba(255, 122, 217, 0.3);
 }
-.article-body p {
+.card-tag.a {
+  background: rgba(255, 196, 107, 0.12);
+  color: var(--amber);
+  border-color: rgba(255, 196, 107, 0.3);
+}
+.article-card h3 {
+  margin: 0 0 9px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  transition: color 0.3s;
+}
+.article-card:hover h3 {
+  color: var(--cyan);
+}
+.article-card p.excerpt {
   display: -webkit-box;
-  margin: 0;
+  margin: 0 0 18px;
   overflow: hidden;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.7;
+  color: var(--ink-dim);
+  font-size: 13px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.article-footer {
+.card-meta {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-top: 18px;
-  color: var(--muted);
-  font-size: 12px;
+  gap: 10px;
+  color: var(--ink-faint);
+  font-size: 12.5px;
 }
-.metric,
-.like-button,
-.collect-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.mini-avatar {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #0b0d1c;
+  font-size: 11px;
+  font-weight: 700;
+}
+.card-meta .metrics {
+  display: flex;
+  gap: 13px;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
 }
 .like-button,
 .collect-button {
   padding: 0;
   border: 0;
   color: inherit;
-  background: transparent;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
   cursor: pointer;
+  transition: color 0.3s;
 }
 .like-button:hover,
-.like-button.liked,
-.collect-button:hover,
+.collect-button:hover {
+  color: var(--cyan);
+}
+.like-button.liked {
+  color: var(--magenta);
+}
 .collect-button.collected {
-  color: var(--brand);
+  color: var(--amber);
 }
 .state-card {
   padding: 60px 24px;
-  border: 1px dashed var(--line);
+  border: 1px dashed var(--glass-border);
+  border-radius: var(--radius-md);
+  color: var(--ink-dim);
   text-align: center;
 }
 .state-card > .el-icon {
-  color: var(--brand);
+  color: var(--cyan);
   font-size: 28px;
 }
 .state-card h3 {
@@ -311,19 +356,11 @@ defineExpose({ getArticle })
 }
 .state-card p {
   margin: 0 0 18px;
-  color: var(--muted);
+  color: var(--ink-faint);
 }
-@media (max-width: 600px) {
-  .article-card {
-    flex-direction: column;
-    gap: 16px;
-  }
-  .article-media {
-    flex-basis: auto;
-    min-height: 150px;
-  }
-  .article-body h3 {
-    font-size: 22px;
+@media (max-width: 620px) {
+  .article-list {
+    grid-template-columns: 1fr;
   }
 }
 </style>

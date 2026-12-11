@@ -1,111 +1,91 @@
 <template>
-  <div class="user-login">
-    <div class="login-container">
-      <div class="form-wrapper">
-        <div class="form-header">
-          <div class="logo">
-            <img src="/src/assets/images/logo.jpg" alt="Logo" />
-            <h2>CodeSpace</h2>
+  <div class="login-wrap page-container">
+    <div class="login-card glass">
+      <div class="login-form">
+        <router-link class="logo" to="/layout/articleHome">
+          <span class="logo-mark">C</span>
+          <span><b>CodeSpace</b></span>
+        </router-link>
+        <h1>欢迎来到个人博客</h1>
+        <p class="sub">登录后即可创作文章、收藏内容，并与社区互动。</p>
+
+        <div class="auth-tabs">
+          <button :class="{ active: !isRegisterMode }" @click="switchToLogin">登录</button>
+          <button :class="{ active: isRegisterMode }" @click="switchToRegister">注册</button>
+        </div>
+
+        <el-form
+          v-if="isRegisterMode"
+          ref="registerFormRef"
+          :model="registerForm"
+          :rules="registerRules"
+          class="auth-form"
+          @submit.prevent
+        >
+          <el-form-item prop="authorName" class="field">
+            <label class="g-label">昵称</label>
+            <el-input v-model="registerForm.authorName" placeholder="读者将看到的昵称" size="large" />
+          </el-form-item>
+          <el-form-item prop="username" class="field">
+            <label class="g-label">用户名</label>
+            <el-input v-model="registerForm.username" placeholder="username" size="large" />
+          </el-form-item>
+          <el-form-item prop="password" class="field">
+            <label class="g-label">密码</label>
+            <el-input
+              v-model="registerForm.password"
+              placeholder="••••••••"
+              type="password"
+              size="large"
+              show-password
+            />
+          </el-form-item>
+          <el-form-item prop="email" class="field">
+            <label class="g-label">邮箱</label>
+            <el-input v-model="registerForm.email" placeholder="name@example.com" type="email" size="large" />
+          </el-form-item>
+          <el-button type="primary" size="large" class="login-btn" @click="submitForm(registerFormRef)">
+            注 册 →
+          </el-button>
+          <p class="switch-tip">已有账号？<a @click="switchToLogin">立即登录</a></p>
+        </el-form>
+
+        <el-form v-else ref="loginFormRef" :model="loginForm" :rules="loginRules" class="auth-form" @submit.prevent>
+          <el-form-item prop="username" class="field">
+            <label class="g-label">用户名 / 邮箱</label>
+            <el-input v-model="loginForm.username" placeholder="username 或 name@example.com" size="large" />
+          </el-form-item>
+          <el-form-item prop="password" class="field">
+            <label class="g-label">密码</label>
+            <el-input
+              v-model="loginForm.password"
+              placeholder="••••••••"
+              type="password"
+              size="large"
+              show-password
+            />
+          </el-form-item>
+          <div class="form-row">
+            <a @click="forgotPwd">忘记密码？</a>
           </div>
-          <h1>{{ isRegisterMode ? '欢迎注册' : '欢迎登录' }}</h1>
-          <p class="subtitle">
-            {{ isRegisterMode ? '创建账号，开始分享你的内容' : '登录后继续浏览与创作' }}
+          <el-button type="primary" size="large" class="login-btn" @click="submitForm(loginFormRef)">
+            登 录 →
+          </el-button>
+          <p class="switch-tip">
+            还没有账号？<a @click="switchToRegister">立即注册</a> ·
+            <router-link to="/layout/articleHome">先随便逛逛</router-link>
           </p>
-        </div>
-
-        <div v-if="isRegisterMode" class="form-content">
-          <el-form ref="registerFormRef" :model="registerForm" :rules="registerRules" class="auth-form">
-            <el-form-item prop="username">
-              <el-input v-model="registerForm.username" placeholder="请输入用户名" size="large" :prefix-icon="User" />
-            </el-form-item>
-            <el-form-item prop="password">
-              <el-input
-                v-model="registerForm.password"
-                placeholder="请输入密码"
-                type="password"
-                size="large"
-                :prefix-icon="Lock"
-                show-password
-              />
-            </el-form-item>
-            <el-form-item prop="authorName">
-              <el-input
-                v-model="registerForm.authorName"
-                placeholder="请输入昵称"
-                size="large"
-                :prefix-icon="UserFilled"
-              />
-            </el-form-item>
-            <el-form-item prop="email">
-              <el-input
-                v-model="registerForm.email"
-                placeholder="请输入邮箱"
-                type="email"
-                size="large"
-                :prefix-icon="Message"
-              />
-            </el-form-item>
-            <el-form-item class="form-actions">
-              <el-button type="primary" size="large" class="submit-btn" @click="submitForm(registerFormRef)">
-                注册账号
-              </el-button>
-            </el-form-item>
-            <div class="form-footer">
-              <p>
-                已有账号？
-                <el-button type="primary" link @click="switchToLogin">立即登录</el-button>
-              </p>
-            </div>
-          </el-form>
-        </div>
-
-        <div v-else class="form-content">
-          <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" class="auth-form">
-            <el-form-item prop="username">
-              <el-input v-model="loginForm.username" placeholder="请输入用户名" size="large" :prefix-icon="User" />
-            </el-form-item>
-            <el-form-item prop="password">
-              <el-input
-                v-model="loginForm.password"
-                placeholder="请输入密码"
-                type="password"
-                size="large"
-                :prefix-icon="Lock"
-                show-password
-              />
-            </el-form-item>
-            <el-form-item class="form-actions">
-              <el-button type="primary" size="large" class="submit-btn" @click="submitForm(loginFormRef)">
-                登录账号
-              </el-button>
-            </el-form-item>
-            <div class="form-footer">
-              <div class="footer-links">
-                <el-button type="primary" link @click="forgotPwd">忘记密码</el-button>
-                <el-button type="primary" link @click="switchToRegister">还没有账号？立即注册</el-button>
-              </div>
-            </div>
-          </el-form>
-        </div>
+        </el-form>
       </div>
 
-      <div class="illustration-wrapper">
-        <div class="illustration-content">
-          <h3>欢迎来到个人博客</h3>
-          <p>记录知识、沉淀经验、连接更多同好</p>
-          <div class="features">
-            <div class="feature-item">
-              <el-icon><Edit /></el-icon>
-              <span>创作文章</span>
-            </div>
-            <div class="feature-item">
-              <el-icon><ChatLineRound /></el-icon>
-              <span>互动交流</span>
-            </div>
-            <div class="feature-item">
-              <el-icon><Star /></el-icon>
-              <span>收藏内容</span>
-            </div>
+      <div class="login-side">
+        <div class="side-quote">
+          <h2>把每一段思考，<br />都写成<span class="grad">值得被读到的故事</span></h2>
+          <p>CodeSpace 是为创作者打造的个人博客工作台，用编辑视角重新组织技术与生活。</p>
+          <div class="side-feats">
+            <span><i>✍️</i> 创作文章 · 富文本与 Markdown 双编辑器</span>
+            <span><i>⭐</i> 收藏内容 · 建立你自己的灵感库</span>
+            <span><i>💬</i> 互动交流 · 评论、聊天室与 AI 问答</span>
           </div>
         </div>
       </div>
@@ -117,7 +97,6 @@
 import { nextTick, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { Edit, ChatLineRound, Star, User, Lock, UserFilled, Message } from '@element-plus/icons-vue'
 import router from '@/router'
 import { useAuthStore } from '@/stores/authStore'
 import { login, register } from '@/api/auth'
@@ -196,141 +175,254 @@ const switchToRegister = () => {
 </script>
 
 <style scoped>
-.user-login {
+/* ===== 登录页（对齐原型 #p-userLogin）===== */
+.login-wrap {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* 交给根组件的氛围光层：登录页不再自带渐变，避免与全站玻璃主题两套语言 */
-  background: transparent;
-  padding: 20px;
+  display: grid;
+  place-items: center;
+  padding-top: 40px;
+  padding-bottom: 40px;
 }
 
-.login-container {
-  display: flex;
-  width: min(960px, 100%);
-  min-height: 650px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: blur(24px) saturate(var(--glass-saturate));
-  backdrop-filter: blur(24px) saturate(var(--glass-saturate));
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 30px 70px -30px rgba(28, 25, 23, 0.4);
+.login-card {
+  width: min(960px, 94vw);
+  max-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  border-radius: var(--radius-lg);
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
-.form-wrapper,
-.illustration-wrapper {
-  flex: 1;
-  padding: 40px;
+.login-form {
+  padding: 52px 48px;
 }
 
-.form-wrapper {
-  display: flex;
-  flex-direction: column;
+.login-form h1 {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 900;
+  margin: 14px 0 6px;
 }
 
-.form-header {
-  text-align: center;
-  margin-bottom: 28px;
+.login-form p.sub {
+  color: var(--ink-dim);
+  font-size: 14px;
+  margin-bottom: 30px;
 }
 
 .logo {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 12px;
-  margin-bottom: 16px;
+  color: var(--ink);
+  width: max-content;
 }
 
-.logo img {
-  width: 48px;
-  height: 48px;
+.logo-mark {
+  width: 36px;
+  height: 36px;
   border-radius: 12px;
-  object-fit: cover;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(from 210deg, var(--cyan), var(--violet), var(--magenta), var(--amber), var(--cyan));
+  box-shadow: 0 4px 18px rgba(167, 139, 255, 0.5), inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  font-family: var(--font-latin);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--bg-deep);
 }
 
-.subtitle {
-  color: #6b7280;
-  font-size: 14px;
+.logo b {
+  font-family: var(--font-latin);
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  font-weight: 700;
 }
 
-.form-content {
-  flex: 1;
+.auth-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--glass-soft);
+  border: 1px solid var(--glass-edge);
+  padding: 5px;
+  border-radius: 999px;
+  margin-bottom: 26px;
+  width: max-content;
 }
 
-.auth-form :deep(.el-form-item) {
+.auth-tabs button {
+  border: none;
+  background: none;
+  color: var(--ink-dim);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.auth-tabs button.active {
+  background: linear-gradient(120deg, var(--cyan), var(--violet));
+  color: var(--bg-deep);
+  font-weight: 600;
+}
+
+/* 玻璃表单：el-input 配色全局已暗色适配，这里补结构与圆角/间距 */
+.g-label {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-dim);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.field {
   margin-bottom: 18px;
 }
 
+.auth-form :deep(.el-form-item__content) {
+  display: block;
+}
+
 .auth-form :deep(.el-input__wrapper) {
-  border-radius: 999px;
-  padding: 6px 18px;
+  border-radius: var(--radius-sm);
+  padding: 2px 14px;
 }
 
-.form-actions {
-  margin-top: 24px;
-}
-
-.submit-btn {
-  width: 100%;
-  border: none;
-  border-radius: 999px;
-  height: 46px;
-  /* 与全站品牌色一致：不再使用蓝紫渐变 */
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
-}
-
-.form-footer {
-  text-align: center;
-}
-
-.footer-links {
+.form-row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-}
-
-.illustration-wrapper {
-  background:
-    radial-gradient(circle at top, var(--brand-wash), transparent 46%),
-    linear-gradient(135deg, var(--navy) 0%, var(--brand-600) 100%);
-  color: #fff;
-  display: flex;
   align-items: center;
-  justify-content: center;
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin: 4px 0 20px;
 }
 
-.illustration-content h3 {
-  font-size: 28px;
+.form-row a {
+  color: var(--cyan);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.login-btn {
+  width: 100%;
+  justify-content: center;
+  height: 46px;
+}
+
+.switch-tip {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--ink-faint);
+  margin-top: 22px;
+}
+
+.switch-tip a {
+  color: var(--cyan);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.login-side {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 44px;
+  background: linear-gradient(150deg, rgba(167, 139, 255, 0.24), rgba(89, 227, 255, 0.12) 50%, rgba(255, 122, 217, 0.2));
+  border-left: 1px solid var(--glass-border);
+}
+
+.login-side::before {
+  content: '';
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  right: -110px;
+  top: -90px;
+  background: radial-gradient(circle, rgba(255, 196, 107, 0.55), transparent 70%);
+  filter: blur(20px);
+  animation: floaty 8s ease-in-out infinite;
+}
+
+.login-side::after {
+  content: '';
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  left: -80px;
+  bottom: 20%;
+  background: radial-gradient(circle, rgba(89, 227, 255, 0.4), transparent 70%);
+  filter: blur(18px);
+  animation: floaty 9s ease-in-out 1.2s infinite;
+}
+
+@keyframes floaty {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+.side-quote {
+  position: relative;
+  z-index: 1;
+}
+
+.side-quote h2 {
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.5;
   margin-bottom: 14px;
 }
 
-.illustration-content p {
-  opacity: 0.9;
-  margin-bottom: 32px;
+.side-quote h2 .grad {
+  background: linear-gradient(100deg, var(--cyan), var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.features {
-  display: grid;
-  gap: 16px;
+.side-quote p {
+  color: var(--ink-dim);
+  font-size: 14px;
+  margin-bottom: 22px;
 }
 
-.feature-item {
+.side-feats {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
-  font-size: 16px;
 }
 
-@media (max-width: 768px) {
-  .login-container {
-    flex-direction: column;
-    min-height: auto;
-  }
+.side-feats span {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--ink-dim);
+  padding: 9px 15px;
+  border-radius: var(--radius-sm);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  width: max-content;
+}
 
-  .illustration-wrapper {
-    display: none;
+.side-feats i {
+  font-style: normal;
+  font-size: 15px;
+}
+
+@media (max-width: 1020px) {
+  .login-card {
+    grid-template-columns: 1fr;
+    gap: 36px;
   }
 }
 </style>

@@ -1,18 +1,19 @@
 <template>
-  <div class="user-navigation">
-    <a-card title="目录" :bordered="false" style="width: 300px">
-      <a-tree
-        v-model:selected-keys="selectedKeys"
-        :expanded-keys="expandedKeys"
-        :tree-data="treeData"
-        @expand="handleExpand"
-      >
-        <template #title="{ title, key }">
-          <span v-if="key === '0-0-1-0'" style="color: #1890ff">{{ title }}</span>
-          <template v-else>{{ title }}</template>
-        </template>
-      </a-tree>
-    </a-card>
+  <div class="user-navigation toc-card glass">
+    <h3>目录 · Contents</h3>
+    <p v-if="!treeData.length" class="toc-empty">正文暂无小节标题</p>
+    <a-tree
+      v-else
+      v-model:selected-keys="selectedKeys"
+      :expanded-keys="expandedKeys"
+      :tree-data="treeData"
+      @expand="handleExpand"
+    >
+      <template #title="{ title, key }">
+        <span v-if="key === '0-0-1-0'" class="toc-hl">{{ title }}</span>
+        <template v-else>{{ title }}</template>
+      </template>
+    </a-tree>
   </div>
 </template>
 <script setup lang="ts">
@@ -80,10 +81,60 @@ const handleExpand = (keys: string[], { expanded, node }) => {
   }
 }
 </script>
-<style>
+<style scoped>
+/* ---------- 目录卡（原型 .toc-card） ---------- */
 .user-navigation {
-  margin-top: 20px;
-  padding: 20px;
-  color: #ffffff;
+  padding: 22px 24px;
+  border-radius: var(--radius-md);
+}
+
+.user-navigation h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.toc-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.toc-hl {
+  color: var(--cyan);
+}
+
+/* ant-tree 暗色玻璃化：与 .toc-card a（左侧描边、悬停高亮）对齐 */
+.user-navigation :deep(.ant-tree) {
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.user-navigation :deep(.ant-tree-node-content-wrapper) {
+  color: var(--ink-dim);
+  transition: color 0.3s;
+}
+
+.user-navigation :deep(.ant-tree-node-content-wrapper:hover) {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cyan);
+}
+
+.user-navigation :deep(.ant-tree-node-content-wrapper.ant-tree-node-selected) {
+  background: rgba(89, 227, 255, 0.12);
+  color: var(--cyan);
+}
+
+.user-navigation :deep(.ant-tree-switcher) {
+  color: var(--ink-faint);
+}
+
+.user-navigation :deep(.ant-tree-indent-unit) {
+  width: 14px;
 }
 </style>

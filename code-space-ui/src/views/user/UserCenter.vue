@@ -1,72 +1,79 @@
 <template>
-  <div class="workspace page-container">
-    <section class="workspace-head">
-      <el-button type="primary" @click="router.push('/layout/articlePublish')"
-        ><el-icon><EditPen /></el-icon>发布新文章</el-button
-      >
-    </section>
-    <section class="summary-grid">
-      <div class="summary-card accent">
-        <span>我的文章</span><strong>{{ articleCount }}</strong
-        ><small>持续积累，持续分享</small>
+  <div class="user-center page-container">
+    <div class="uc-head">
+      <div>
+        <span class="eyebrow">Creator Workspace</span>
+        <h1>创作中心<em>workspace</em></h1>
       </div>
-      <div class="summary-card">
-        <span>内容互动</span><strong>{{ collectCount }}</strong
-        ><small>已收藏的文章</small>
+      <button class="btn-primary" type="button" @click="router.push('/layout/articlePublish')">＋ 发布新文章</button>
+    </div>
+
+    <div class="summary-grid">
+      <div class="sum-card glass">
+        <div class="sum-icon">✍️</div>
+        <div><b class="num">{{ articleCount }}</b><small>我的文章 · {{ draftCount }} 篇草稿</small></div>
       </div>
-      <div class="summary-card">
-        <span>个人资料</span><strong>{{ profileReady ? '已完善' : '待完善' }}</strong
-        ><small>让读者更了解你</small>
+      <div class="sum-card glass">
+        <div class="sum-icon">👀</div>
+        <div><b class="num">{{ formatCount(totalViews) }}</b><small>总阅读</small></div>
       </div>
-    </section>
-    <section class="workspace-layout">
-      <aside class="workspace-nav">
-        <div class="nav-label">管理内容</div>
-        <button
+      <div class="sum-card glass">
+        <div class="sum-icon">❤️</div>
+        <div><b class="num">{{ formatCount(totalLikes) }}</b><small>获赞</small></div>
+      </div>
+      <div class="sum-card glass">
+        <div class="sum-icon">⭐</div>
+        <div><b class="num">{{ formatCount(totalCollects) }}</b><small>被收藏</small></div>
+      </div>
+    </div>
+
+    <div class="workspace-grid">
+      <nav class="workspace-nav glass">
+        <a
           v-for="item in menuItems"
           :key="item.name"
-          type="button"
           :class="{ active: route.name === item.name }"
           @click="router.push(item.path)"
         >
-          <el-icon><component :is="item.icon" /></el-icon><span>{{ item.label }}</span
-          ><small v-if="item.name === 'UserMessages' && messageStore.unread" class="nav-badge">{{
+          <i><el-icon><component :is="item.icon" /></el-icon></i>
+          <span>{{ item.label }}</span>
+          <small v-if="item.name === 'UserMessages' && messageStore.unread" class="nav-badge">{{
             messageStore.unread > 99 ? '99+' : messageStore.unread
-          }}</small
-          ><el-icon class="nav-arrow"><ArrowRight /></el-icon>
-        </button>
-        <div class="nav-label secondary">账号设置</div>
-        <button type="button" @click="router.push('/user/userInfoDetaile')">
-          <el-icon><Setting /></el-icon><span>个人资料</span><el-icon class="nav-arrow"><ArrowRight /></el-icon>
-        </button>
-      </aside>
-      <main class="workspace-content">
+          }}</small>
+        </a>
+        <a @click="router.push('/user/userInfoDetaile')">
+          <i><el-icon><Setting /></el-icon></i>
+          <span>个人资料</span>
+        </a>
+      </nav>
+
+      <div class="panel-card glass">
         <router-view v-slot="{ Component }">
           <!-- 同 DefaultLayout：out-in 会把子视图渲染卡在离场动画上，这里用换 key + CSS animation -->
           <div :key="route.path" class="workspace-view">
             <component :is="Component" />
           </div>
         </router-view>
-      </main>
-    </section>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Bell, ChatLineSquare, Document, EditPen, Setting, Star, User } from '@element-plus/icons-vue'
+import { Bell, ChatLineSquare, Document, Setting, Star, User } from '@element-plus/icons-vue'
 import { getPersonalArticles } from '@/api/article'
-import { getMyCollections } from '@/api/collection'
-import { getProfile } from '@/api/user'
 import { useMessageStore } from '@/stores/messageStore'
 
 const route = useRoute()
 const router = useRouter()
 const messageStore = useMessageStore()
 const articleCount = ref(0)
-const collectCount = ref(0)
-const profileReady = ref(false)
+const draftCount = ref(0)
+const totalViews = ref(0)
+const totalLikes = ref(0)
+const totalCollects = ref(0)
 const menuItems = [
   { name: 'UserActivities', label: '动态概览', path: '/userCenter/activities', icon: User },
   { name: 'UserArticles', label: '我的文章', path: '/userCenter/articles', icon: Document },
@@ -74,24 +81,29 @@ const menuItems = [
   { name: 'UserComments', label: '我的评论', path: '/userCenter/comments', icon: ChatLineSquare },
   { name: 'UserMessages', label: '我的消息', path: '/userCenter/messages', icon: Bell },
 ]
+// 概览四张卡都取自本人文章列表（含草稿）的真实统计，替换原型里的假数据
 const loadSummary = async () => {
   try {
-    const [articles, profile] = await Promise.all([getPersonalArticles(), getProfile()])
-    articleCount.value = articles.data?.data?.length || 0
-    profileReady.value = Boolean(profile.data?.data?.authorName || profile.data?.data?.email)
+    const articles = await getPersonalArticles()
+    const list = articles.data?.data || []
+    articleCount.value = list.length
+    draftCount.value = list.filter((item) => item.status === '草稿').length
+    totalViews.value = list.reduce((sum, item) => sum + (item.viewCount || 0), 0)
+    totalLikes.value = list.reduce((sum, item) => sum + (item.likeCount || 0), 0)
+    totalCollects.value = list.reduce((sum, item) => sum + (item.collectCount || 0), 0)
   } catch {
     /* child views own their error states */
   }
-  // 收藏数单独取：接口异常只影响这一张卡片，不连带文章与资料统计
-  try {
-    const collections = await getMyCollections()
-    collectCount.value = collections.data?.data?.length || 0
-  } catch {
-    collectCount.value = 0
-  }
+}
+// 大数缩写：1.9k / 2.3w，同原型 .num 风格
+const formatCount = (value) => {
+  const num = Number(value) || 0
+  if (num >= 10000) return `${(num / 10000).toFixed(1)}w`
+  if (num >= 1000) return `${(num / 1000).toFixed(1)}k`
+  return String(num)
 }
 /*
- * 概览会被子视图改动（例如在"我的收藏"里取消收藏），
+ * 概览会被子视图改动（例如在"我的文章"里发布/删除文章），
  * 而子视图切换不会重新挂载本页，所以在"动态概览"（含 /userCenter 默认落点）
  * 每次进入时补一次请求，否则卡片数字一直停在首次进入时的值。
  *
@@ -109,126 +121,189 @@ watch(
 </script>
 
 <style scoped>
-/* 与其他导航页一致：顶部留白写在页面根节点的 padding 上，
-   不用子元素 margin —— 那会穿出 .workspace 把 .app-main 整体顶下去。 */
-.workspace {
+/* 容器：flex column + gap 18px（原型 body.fit #p-userCenter > .container），
+   顶部 padding 减到 24px（.app-with-header 已有 88px 让位） */
+.user-center {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   padding-top: 24px;
   padding-bottom: 28px;
 }
-.workspace-head {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 28px;
+
+/* ---------- 通用按钮 / 数字（拷自原型全局段，颜色走令牌） ---------- */
+.num {
+  font-family: var(--font-latin);
+  font-weight: 600;
 }
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-bottom: 20px;
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--violet) 70%, var(--magenta));
+  background-size: 160% 100%;
+  box-shadow: 0 6px 24px rgba(120, 160, 255, 0.4);
+  transition: all 0.35s;
 }
-.summary-card {
-  display: grid;
-  gap: 4px;
-  min-height: 125px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: #fff;
+.btn-primary:hover {
+  background-position: 90% 0;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px rgba(150, 130, 255, 0.55);
 }
-.summary-card.accent {
-  color: #fff;
-  border-color: var(--navy);
-  background: var(--navy);
-}
-.summary-card span {
-  font-size: 13px;
-  opacity: 0.76;
-}
-.summary-card strong {
-  font:
-    700 30px 'Space Grotesk',
-    sans-serif;
-}
-.summary-card small {
-  color: var(--muted);
-  font-size: 12px;
-}
-.summary-card.accent small {
-  color: var(--warm-300);
-}
-.workspace-layout {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.workspace-nav {
-  padding: 14px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  background: var(--glass-soft);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: var(--glass-shadow);
-}
-.nav-label {
-  padding: 8px 12px;
-  color: var(--warm-500);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.nav-label.secondary {
-  margin-top: 18px;
-}
-.workspace-nav button {
+
+/* ---------- 页头 ---------- */
+.uc-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 12px;
-  border: 0;
-  border-radius: 10px;
-  color: var(--muted);
-  background: transparent;
-  text-align: left;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.uc-head h1 {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 42px);
+  font-weight: 900;
+}
+.uc-head h1 em {
+  font-family: var(--font-latin);
+  font-style: italic;
+  font-size: 0.6em;
+  color: var(--ink-faint);
+  margin-left: 10px;
+}
+
+/* ---------- 概览卡 ---------- */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+.sum-card {
+  padding: 22px 24px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sum-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex: none;
+}
+.sum-card:nth-child(1) .sum-icon {
+  background: rgba(89, 227, 255, 0.14);
+  border: 1px solid rgba(89, 227, 255, 0.3);
+}
+.sum-card:nth-child(2) .sum-icon {
+  background: rgba(167, 139, 255, 0.14);
+  border: 1px solid rgba(167, 139, 255, 0.3);
+}
+.sum-card:nth-child(3) .sum-icon {
+  background: rgba(255, 196, 107, 0.14);
+  border: 1px solid rgba(255, 196, 107, 0.3);
+}
+.sum-card:nth-child(4) .sum-icon {
+  background: rgba(255, 122, 217, 0.14);
+  border: 1px solid rgba(255, 122, 217, 0.3);
+}
+.sum-card b {
+  font-family: var(--font-latin);
+  font-size: 26px;
+  line-height: 1.1;
+  display: block;
+}
+.sum-card small {
+  font-size: 12px;
+  color: var(--ink-faint);
+  display: block;
+  margin-top: 4px;
+}
+
+/* ---------- 工作区 ---------- */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+.workspace-nav {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.workspace-nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--ink-dim);
+  font-size: 14px;
+  transition: all 0.3s;
   cursor: pointer;
 }
-.workspace-nav button:hover,
-.workspace-nav button.active {
-  color: var(--brand-700);
-  background: var(--brand-50);
+.workspace-nav a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
 }
-.workspace-nav button.active {
-  font-weight: 700;
+.workspace-nav a.active {
+  background: linear-gradient(120deg, rgba(167, 139, 255, 0.3), rgba(89, 227, 255, 0.18));
+  color: var(--ink);
+  font-weight: 600;
+  border: 1px solid rgba(167, 139, 255, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
-.nav-arrow {
-  margin-left: auto;
-  opacity: 0.45;
+.workspace-nav a i {
+  font-style: normal;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
 }
 .nav-badge {
-  padding: 1px 7px;
+  margin-left: auto;
+  padding: 1px 8px;
   border-radius: 999px;
-  color: #fff;
-  background: var(--brand);
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--magenta), var(--amber));
   font-size: 11px;
   font-weight: 700;
   line-height: 16px;
 }
-.workspace-content {
-  min-width: 0;
-  /*
-   * 默认不固定高度：窄屏或矮屏下若强行锁定，会出现"页面 + 内容区"双层滚动。
-   * 稳定高度在下面的 @media (min-width: 761px) 里开启。
-   */
-  padding: 25px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  background: var(--glass-soft);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow: var(--glass-shadow);
+.panel-card {
+  padding: 30px 32px;
+  border-radius: var(--radius-lg);
+  overflow-y: auto;
+  min-height: 0;
+}
+.panel-card h2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
+  margin: 0 0 6px;
+}
+.panel-card .p-sub {
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin: 0 0 26px;
 }
 /* 切换子视图时淡入，避免硬切造成的视觉突兀 */
 .workspace-view {
@@ -247,57 +322,22 @@ watch(
     animation: none;
   }
 }
-/*
- * 锁定内容区高度；实际滚动下放到各子视图自己的列表容器（见各 User*.vue），
- * 模块标题固定在卡片顶部，各子视图的高度差异也不会顶动页脚与滚动位置。
- *
- * 428px 来自 1440×900 实测：内容区顶边距视口顶 324px，其下再留 104px
- * （.workspace 的 padding-bottom 28 + .app-main 最低高度补出的 76）。
- * 324 + 104 = 428，即内容区底边正好落在视口底线上。
- * 本页现在与其他导航页共用 DefaultLayout 外壳，页脚（84px）在视口下方，
- * 整页多出约 132px 常规滚动，不再追求"总高恰好等于视口"。
- * 420px 下限保证矮屏时内容区仍有可用高度。
- * 只在宽屏启用：窄屏是单列布局，锁定高度会出现"页面 + 内容区"双层滚动。
- *
- * 改动页头 / 概览卡片高度后，用 `node scripts/geometry-check.mjs 1440 900` 重新取值。
- */
-@media (min-width: 761px) {
-  .workspace-content {
-    height: max(420px, calc(100vh - 428px));
-    /* 滚动已下放到子视图列表，这里只兜底异常溢出 */
-    overflow-y: auto;
-    overscroll-behavior: contain;
+
+@media (max-width: 1020px) {
+  .user-center {
+    padding-top: 16px;
   }
-}
-@media (max-width: 760px) {
-  .workspace-head {
-    justify-content: flex-start;
+  .workspace-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
   }
   .summary-grid {
-    grid-template-columns: 1fr;
-  }
-  .summary-card {
-    min-height: 100px;
-  }
-  .workspace-layout {
-    grid-template-columns: 1fr;
-  }
-  .workspace-nav {
-    display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 4px;
   }
-  .nav-label {
-    grid-column: 1 / -1;
-  }
-  .nav-label.secondary {
-    display: none;
-  }
-  .workspace-nav button:last-child {
-    display: none;
-  }
-  .workspace-content {
-    padding: 18px;
+}
+@media (max-width: 620px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

@@ -1,51 +1,42 @@
 <template>
   <div class="comment-item">
-    <a-comment>
-      <template #author>
-        <span class="comment-author">{{ comment.authorName }}</span>
-      </template>
-      <template #avatar>
-        <a-avatar
-          class="avatar"
-          :src="comment.avatar || 'https://joeschmoe.io/api/v1/random'"
-          :alt="comment.authorName"
+    <span class="mini-avatar">{{ comment.authorName?.charAt(0) || '码' }}</span>
+    <div class="item-main">
+      <div class="c-head">
+        <b>{{ comment.authorName }}</b>
+        <time>{{ formatTime(comment.createdAt) }}</time>
+      </div>
+      <p class="comment-content">{{ comment.content }}</p>
+      <div class="c-actions">
+        <span @click="emit('reply', comment.id, index)">回复</span>
+        <span @click="emit('delete', comment.id)">删除</span>
+      </div>
+
+      <div v-if="activeIndex === comment.id" class="reply-form-wrapper">
+        <CommentForm
+          :key="comment.id"
+          :article-id="articleId"
+          :parent-id="comment.id"
+          placeholder="写下你的回复..."
+          @submit-success="emit('submit-success')"
         />
-      </template>
-      <template #content>
-        <p class="comment-content">{{ comment.content }}</p>
-        <div class="comment-meta">
-          <!-- 这里可以添加时间显示 -->
-        </div>
-      </template>
-      <template #actions>
-        <span class="action-button" @click="emit('reply', comment.id, index)">回复</span>
-        <span class="action-button" @click="emit('delete', comment.id)">删除</span>
-      </template>
-    </a-comment>
+      </div>
 
-    <div v-if="activeIndex === comment.id" class="reply-form-wrapper">
-      <CommentForm
-        :key="comment.id"
-        :article-id="articleId"
-        :parent-id="comment.id"
-        placeholder="写下你的回复..."
-        @submit-success="emit('submit-success')"
-      />
-    </div>
-
-    <div v-show="expanded" class="children-comments">
-      <CommentNode
-        v-for="child in comment.children"
-        :key="child.id"
-        :comment="child"
-        :active-index="activeIndex"
-        @update:active-index="(val) => emit('update:activeIndex', val)"
-      />
+      <div v-show="expanded" class="children-comments">
+        <CommentNode
+          v-for="child in comment.children"
+          :key="child.id"
+          :comment="child"
+          :active-index="activeIndex"
+          @update:active-index="(val) => emit('update:activeIndex', val)"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import dayjs from 'dayjs'
 import type { PropType } from 'vue'
 import CommentForm from '@/components/comment/CommentForm.vue'
 import CommentNode from '@/components/comment/CommentNode.vue'
@@ -80,74 +71,95 @@ const emit = defineEmits<{
   'submit-success': []
   'update:activeIndex': [value: number]
 }>()
+
+/** 时间统一为「YYYY-MM-DD HH:mm」（原型 c-head time 格式） */
+const formatTime = (value?: string) => (value ? dayjs(value).format('YYYY-MM-DD HH:mm') : '')
 </script>
 
 <style scoped>
+/* ---------- 评论条目（原型 .comment-item / .c-head / .c-actions） ---------- */
 .comment-item {
-  padding: 16px;
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
-  transition: box-shadow 0.3s ease;
-  background-color: #fafafa;
+  display: flex;
+  gap: 14px;
+  padding: 20px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.comment-item:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border-color: #e8e8e8;
+.mini-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0b0d1c;
+  background: linear-gradient(135deg, var(--amber), var(--magenta));
+  user-select: none;
 }
 
-.action-button {
-  font-size: 13px;
-  color: #666;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: all 0.3s ease;
+.item-main {
+  flex: 1;
+  min-width: 0;
 }
 
-.action-button:hover {
-  background-color: #f0f0f0;
-  color: #333;
+.c-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
 }
 
-.comment-author {
-  font-weight: 600;
-  color: #1890ff;
+.c-head b {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.c-head time {
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
 }
 
 .comment-content {
-  margin: 10px 0;
-  line-height: 1.6;
-  color: #333;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ink-dim);
+  word-break: break-word;
 }
 
-.comment-meta {
+.c-actions {
   display: flex;
-  align-items: center;
-  font-size: 12px;
-  color: #999;
+  gap: 16px;
   margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-faint);
 }
 
-.avatar {
-  margin-right: 12px;
+.c-actions span {
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.c-actions span:hover {
+  color: var(--cyan);
 }
 
 .reply-form-wrapper {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  margin-top: 14px;
 }
 
 .children-comments {
-  margin-top: 16px;
-  padding-left: 30px;
-  border-left: 2px dashed #e8e8e8;
+  margin-top: 6px;
+  padding-left: 24px;
+  border-left: 2px solid rgba(255, 255, 255, 0.08);
 }
 
 @media (max-width: 768px) {
   .children-comments {
-    padding-left: 15px;
+    padding-left: 14px;
   }
 }
 </style>

@@ -1,12 +1,6 @@
 <template>
-  <div class="comment-container">
-    <div class="comment-header">
-      <div class="comment-title">评论</div>
-    </div>
-
-    <div class="comment-form-wrapper">
-      <CommentForm :article-id="String(route.params.articleId)" :parent-id="null" />
-    </div>
+  <div class="comment-section">
+    <h2>评论 · {{ data.length }}</h2>
 
     <div v-if="loading" class="comment-loading">
       <el-skeleton :rows="3" animated />
@@ -17,7 +11,7 @@
       <el-button link type="primary" @click="getCommentData">重新加载</el-button>
     </div>
 
-    <div v-else-if="data.length > 0" class="comments-list">
+    <template v-else-if="data.length > 0">
       <CommentItem
         v-for="(comment, index) in data"
         :key="comment.id"
@@ -33,11 +27,15 @@
       />
 
       <div class="toggle-comments" @click="toggleExpand">
-        {{ isExpanded ? '收起评论' : '查看评论' }}
+        {{ isExpanded ? '收起评论' : '展开全部回复' }}
       </div>
-    </div>
+    </template>
 
     <div v-else class="no-comments">暂无评论，快来抢沙发吧！</div>
+
+    <div class="comment-form-row">
+      <CommentForm :article-id="String(route.params.articleId)" :parent-id="null" />
+    </div>
   </div>
 </template>
 <script lang="ts" setup>
@@ -107,67 +105,65 @@ const toggleExpand = () => {
 }
 </script>
 <style scoped>
-.comment-container {
-  max-width: 1200px;
-  margin: 20px auto;
-  padding: 20px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+/* ---------- 评论区（原型 .comment-section） ---------- */
+.comment-section {
+  margin-top: 34px;
 }
 
-.comment-header {
+.comment-section h2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 22px;
+  color: var(--ink);
+}
+
+.comment-loading {
+  padding: 8px 0;
+}
+
+.comment-error {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.comment-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-}
-
-.comment-form-wrapper {
-  margin-bottom: 20px;
-}
-
-.comments-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  padding: 12px 0 20px;
+  color: var(--danger);
+  font-size: 13.5px;
 }
 
 .no-comments {
   text-align: center;
-  color: #999;
-  padding: 40px 0;
+  color: var(--ink-faint);
+  padding: 36px 0 8px;
+  font-size: 13.5px;
 }
 
 .toggle-comments {
-  display: inline-block;
-  margin: 15px 0;
-  padding: 8px 16px;
-  background-color: #f0f2f5;
-  color: #666;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 14px;
   align-self: center;
+  display: inline-block;
+  margin: 4px 0 6px;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  color: var(--ink-dim);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.3s ease;
 }
 
 .toggle-comments:hover {
-  background-color: #e1e5eb;
-  color: #333;
+  color: var(--cyan);
+  border-color: rgba(89, 227, 255, 0.4);
+}
+
+.comment-form-row {
+  margin-top: 22px;
 }
 
 @media (max-width: 768px) {
-  .comment-container {
-    padding: 15px;
+  .comment-section h2 {
+    font-size: 19px;
   }
 }
 </style>

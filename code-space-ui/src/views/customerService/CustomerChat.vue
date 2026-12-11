@@ -1,113 +1,72 @@
 <template>
-  <div class="ai-page">
-    <!-- 提问区：全宽分区，容器与首页同宽（1280） -->
-    <section class="ask-section" :class="{ 'is-thread': !isEmpty }">
-      <div class="page-container ask-inner">
-        <template v-if="isEmpty">
-          <span class="index-badge">
-            <span class="badge-dot"></span>
-            已索引 {{ indexedCount }} 篇文章
-          </span>
-          <h1 class="hero-title">向 CodeSpace 文章库提问</h1>
-          <p class="hero-lede">AI 助手会阅读你博客中的全部文章，并基于其中的观点、代码和案例给出可溯源的回答。</p>
-        </template>
+  <div class="cs-page page-container">
+    <!-- 提问区 -->
+    <div class="ask-hero" :class="{ 'is-thread': !isEmpty }">
+      <template v-if="isEmpty">
+        <span class="indexed-chip">✦ 已索引 {{ indexedCount }} 篇文章</span>
+        <h1>向 <span class="grad">CodeSpace 文章库</span>提问</h1>
+        <p class="lede">AI 助手会阅读博客中的全部文章，并基于其中的观点、代码和案例给出可溯源的回答。</p>
+      </template>
 
-        <div class="ask-box">
-          <svg
-            class="ask-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path
-              d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM5 16l.6 1.5 1.5.6-1.5.6L5 20.2l-.6-1.5-1.5-.6 1.5-.6z"
-            />
-          </svg>
-          <input
-            v-model="inputMessage"
-            type="text"
-            class="ask-input"
-            :disabled="isTyping"
-            placeholder="例如：React 19 的 Server Components 和 SSR 有什么区别？"
-            @keydown.enter.prevent="sendMessage"
-          />
-          <input ref="fileInputRef" type="file" accept="image/*" class="file-input" @change="handleImageUpload" />
-          <button v-if="!isEmpty" type="button" class="ghost-btn" title="清空对话" @click="clearChat">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
-            </svg>
-          </button>
-          <button type="button" class="ghost-btn" title="上传图片" @click="triggerFileUpload">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="M21 15l-5-5L5 21" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="ask-btn"
-            :disabled="(!inputMessage.trim() && !selectedImage) || isTyping"
-            @click="sendMessage"
-          >
-            提问
-          </button>
-        </div>
-
-        <div v-if="selectedImage" class="image-preview">
-          <img :src="selectedImage" alt="待发送的图片" />
-          <button type="button" class="remove-btn" title="移除图片" @click="removeSelectedImage">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div v-if="isEmpty" class="quick-prompts">
-          <button
-            v-for="(question, index) in quickQuestions"
-            :key="index"
-            type="button"
-            class="pill"
-            @click="sendQuickQuestion(question)"
-          >
-            {{ question }}
-          </button>
-        </div>
+      <div class="ask-input">
+        <input
+          v-model="inputMessage"
+          type="text"
+          class="ask-field"
+          :disabled="isTyping"
+          placeholder="试着问：暗色主题下玻璃卡片的模糊值给多少？"
+          @keydown.enter.prevent="sendMessage"
+        />
+        <input ref="fileInputRef" type="file" accept="image/*" class="file-input" @change="handleImageUpload" />
+        <button v-if="!isEmpty" type="button" class="att" title="清空对话" @click="clearChat">🗑</button>
+        <button type="button" class="att" title="上传图片" @click="triggerFileUpload">🖼</button>
+        <button
+          type="button"
+          class="btn-primary"
+          :disabled="(!inputMessage.trim() && !selectedImage) || isTyping"
+          @click="sendMessage"
+        >
+          发送 ➤
+        </button>
       </div>
-    </section>
 
-    <!-- 回答区：设计稿里的"示例回答"段落 -->
-    <section v-if="!isEmpty" class="thread-section">
-      <div class="page-container thread-inner">
-        <template v-for="(message, index) in messages" :key="index">
-          <!-- 我的提问 -->
-          <div v-if="message.role === 'user'" class="ask-row">
-            <div class="ask-col">
-              <div class="bubble">{{ message.content }}</div>
-              <img v-if="message.image" :src="message.image" alt="我上传的图片" class="bubble-image" />
-              <span class="msg-time">{{ message.time }}</span>
-            </div>
-            <span class="msg-avatar mine">我</span>
+      <div v-if="selectedImage" class="image-preview">
+        <img :src="selectedImage" alt="待发送的图片" />
+        <button type="button" class="remove-btn" title="移除图片" @click="removeSelectedImage">✕</button>
+      </div>
+
+      <div v-if="isEmpty" class="quick-qs">
+        <button
+          v-for="(question, index) in quickQuestions"
+          :key="index"
+          type="button"
+          class="tag-pill"
+          @click="sendQuickQuestion(question)"
+        >
+          {{ question }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 问答区 -->
+    <div v-if="!isEmpty" class="thread">
+      <template v-for="(message, index) in messages" :key="index">
+        <!-- 我的提问 -->
+        <div v-if="message.role === 'user'" class="msg-row me">
+          <span class="mini-avatar">我</span>
+          <div class="msg-body">
+            <div class="m-name">我 · {{ message.time }}</div>
+            <div class="msg-bubble">{{ message.content }}</div>
+            <img v-if="message.image" :src="message.image" alt="我上传的图片" class="bubble-image" />
           </div>
+        </div>
 
-          <!-- 助手回答 -->
-          <div v-else class="answer-block">
-            <div class="answer-head">
-              <span class="bot-tile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 8V4H8" />
-                  <rect x="4" y="8" width="16" height="12" rx="3" />
-                  <path d="M2 14h2M20 14h2M15 13v2M9 13v2" />
-                </svg>
-              </span>
-              <span class="answer-name">AI 文章助手</span>
-              <span class="msg-time">{{ message.time }}</span>
-            </div>
-
-            <article class="answer-card">
+        <!-- 助手回答 -->
+        <div v-else class="msg-row">
+          <span class="mini-avatar">AI</span>
+          <div class="msg-body">
+            <div class="m-name">AI 文章助手 · {{ message.time }}</div>
+            <article class="answer-card glass">
               <h2 class="answer-title">{{ message.question }}</h2>
               <p v-for="(paragraph, pIndex) in message.paragraphs" :key="pIndex" class="answer-p">
                 {{ paragraph }}
@@ -134,73 +93,50 @@
               <div class="answer-foot">
                 <span v-if="message.rated" class="rated-tip">感谢您的评价</span>
                 <template v-else>
-                  <button type="button" class="foot-btn" @click="rateMessage(index, 'up')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path
-                        d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"
-                      />
-                    </svg>
-                    有用
-                  </button>
-                  <button type="button" class="foot-btn" @click="rateMessage(index, 'down')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path
-                        d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9a2 2 0 002 2.3zm7-13h2.67A2.31 2.31 0 0122 4v7a2.31 2.31 0 01-2.33 2H17"
-                      />
-                    </svg>
-                    没帮助
-                  </button>
+                  <button type="button" class="foot-btn" @click="rateMessage(index, 'up')">👍 有用</button>
+                  <button type="button" class="foot-btn" @click="rateMessage(index, 'down')">👎 没帮助</button>
                 </template>
               </div>
             </article>
           </div>
-        </template>
+        </div>
+      </template>
 
-        <!-- 输入状态 -->
-        <div v-if="isTyping" class="typing">
-          <span class="dot"></span>
-          <span class="dot"></span>
-          <span class="dot"></span>
+      <!-- 输入状态 -->
+      <div v-if="isTyping" class="msg-row">
+        <span class="mini-avatar">AI</span>
+        <div class="msg-body">
+          <div class="m-name">AI 文章助手 正在输入…</div>
+          <div class="msg-bubble typing-bubble"><i></i><i></i><i></i></div>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- 能力说明 -->
-    <section v-if="isEmpty" class="capabilities">
-      <div class="page-container cap-inner">
-        <h2 class="cap-title">AI 助手能做什么</h2>
-        <div class="cap-grid">
-          <div class="cap-card">
-            <span class="cap-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-4.3-4.3" />
-              </svg>
-            </span>
-            <h3>跨文章检索</h3>
+    <!-- 能力说明 / 引导 -->
+    <div class="caps-row">
+      <div class="side-card glass">
+        <h3><i></i>助手能力</h3>
+        <div class="cap-list">
+          <div class="cap-item">
+            <b>🔍 跨文章检索</b>
             <p>在全部文章中寻找答案，不必逐篇翻阅。</p>
           </div>
-          <div class="cap-card">
-            <span class="cap-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M7 8h4v4a3 3 0 01-3 3H7M13 8h4v4a3 3 0 01-3 3h-1" />
-              </svg>
-            </span>
-            <h3>答案可溯源</h3>
+          <div class="cap-item">
+            <b>📎 答案可溯源</b>
             <p>每个回答都会标注参考文章来源，方便核实。</p>
           </div>
-          <div class="cap-card">
-            <span class="cap-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M9 18l-6-6 6-6M15 6l6 6-6 6" />
-              </svg>
-            </span>
-            <h3>理解代码</h3>
+          <div class="cap-item">
+            <b>⌨️ 代码示例解读</b>
             <p>基于文章中的代码示例解释实现细节。</p>
           </div>
         </div>
       </div>
-    </section>
+      <div class="join-card">
+        <h3>没找到答案？</h3>
+        <p>去聊天室向 3,000+ 创作者直接提问。</p>
+        <button type="button" class="btn-primary join-btn" @click="goChatroom">进入聊天室</button>
+      </div>
+    </div>
 
     <div ref="endRef"></div>
   </div>
@@ -209,6 +145,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { message as antMessage } from 'ant-design-vue'
+import router from '@/router'
 
 const inputMessage = ref('')
 const selectedImage = ref(null)
@@ -298,7 +235,7 @@ const getCurrentTime = () => {
   return `${hours}:${minutes}`
 }
 
-/** 页面按设计稿整体滚动，所以把最新一条滚进视口，而不是滚动某个容器 */
+/** 页面容器自身滚动，把最新一条滚进视口 */
 const scrollToLatest = async () => {
   await nextTick()
   endRef.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -391,152 +328,155 @@ const clearChat = () => {
     antMessage.success('对话已清空')
   }
 }
+
+const goChatroom = () => {
+  router.push({ name: 'Message' })
+}
 </script>
 
 <style scoped>
-/* ---------- 提问区（全宽分区） ---------- */
-.ask-section {
-  padding: 48px 0 40px;
-  border-bottom: 1px solid var(--line);
+/* ---------- 页面容器（fit：整列锁定，容器自身滚动） ---------- */
+.cs-page {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  padding-bottom: 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
-.ask-inner {
-  text-align: center;
+.cs-page::-webkit-scrollbar {
+  width: 5px;
 }
-/* 对话进行中：提问框收成一条细栏并吸顶，回答在它下面滚动 */
-.ask-section.is-thread {
-  position: sticky;
-  top: var(--header-offset);
-  z-index: 40;
-  padding: 14px 0;
-  background: rgba(249, 248, 242, 0.95);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
-}
-.index-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
+.cs-page::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-700);
-  font-size: 12px;
-  font-weight: 500;
-}
-.badge-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--brand);
-}
-.hero-title {
-  margin: 24px 0 16px;
-  color: var(--ink);
-  font: 600 clamp(28px, 3vw, 40px)/1.15 var(--font-display);
-  letter-spacing: -0.015em;
-}
-.hero-lede {
-  max-width: 576px;
-  margin: 0 auto 32px;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1.65;
+  background: rgba(255, 255, 255, 0.18);
 }
 
-/* 提问盒：设计稿 max-w-2xl 居中 */
-.ask-box {
-  display: flex;
+/* ---------- 提问区 ---------- */
+.ask-hero {
+  flex: none;
+  padding: 22px 0 8px;
+  text-align: center;
+}
+.indexed-chip {
+  display: inline-flex;
+  gap: 8px;
   align-items: center;
-  gap: 12px;
-  max-width: 672px;
-  margin: 0 auto;
-  padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-static);
-  text-align: left;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+  margin-bottom: 20px;
+  padding: 7px 18px;
+  border: 1px dashed rgba(125, 255, 196, 0.35);
+  border-radius: 999px;
+  color: var(--mint);
+  background: rgba(125, 255, 196, 0.08);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
 }
-.ask-box:focus-within {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px var(--brand-ring);
+.ask-hero h1 {
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 900;
+  line-height: 1.25;
 }
-.ask-icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  color: var(--brand);
+.ask-hero h1 .grad {
+  background: linear-gradient(100deg, var(--cyan), var(--violet), var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ask-hero p.lede {
+  max-width: 40em;
+  margin: 0 auto 30px;
+  color: var(--ink-dim);
+  font-size: 15px;
+  line-height: 1.7;
 }
 .ask-input {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: min(720px, 100%);
+  margin: 0 auto 16px;
+  padding: 8px 8px 8px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  text-align: left;
+  transition: border-color 0.3s;
+}
+.ask-input:focus-within {
+  border-color: rgba(89, 227, 255, 0.5);
+}
+.ask-input .ask-field {
   min-width: 0;
   flex: 1;
   border: 0;
   outline: none;
   color: var(--ink);
   background: transparent;
-  font-size: 16px;
+  font-family: var(--font-body);
+  font-size: 14px;
 }
-.ask-input::placeholder {
-  color: var(--muted);
+.ask-input .ask-field::placeholder {
+  color: var(--ink-faint);
 }
-.ask-input:disabled {
+.ask-input .ask-field:disabled {
   cursor: progress;
 }
 .file-input {
   display: none;
 }
-.ghost-btn {
-  display: inline-grid;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  background: transparent;
+.ask-input .att {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  color: var(--ink-dim);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 15px;
   cursor: pointer;
-  transition:
-    color 0.2s,
-    background 0.2s;
+  transition: all 0.3s;
 }
-.ghost-btn:hover {
-  color: var(--ink);
-  background: var(--soft);
+.ask-input .att:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
-.ghost-btn svg {
-  width: 18px;
-  height: 18px;
-}
-.ask-btn {
-  flex-shrink: 0;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 12px;
-  color: var(--surface);
-  background: var(--brand);
+.btn-primary {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  flex: none;
+  padding: 10px 26px;
+  border: none;
+  border-radius: 999px;
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--violet) 70%, var(--magenta));
+  background-size: 160% 100%;
+  font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  box-shadow: 0 6px 24px rgba(120, 160, 255, 0.4);
+  transition: all 0.35s;
 }
-.ask-btn:hover:not(:disabled) {
-  background: var(--brand-dark);
+.btn-primary:hover:not(:disabled) {
+  background-position: 90% 0;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px rgba(150, 130, 255, 0.55);
 }
-.ask-btn:disabled {
-  opacity: 0.4;
+.btn-primary:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
 }
-
 .image-preview {
   position: relative;
   display: inline-block;
-  margin-top: 12px;
-  border: 1px solid var(--line);
+  margin-bottom: 16px;
+  border: 1px solid var(--glass-border);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -556,164 +496,178 @@ const clearChat = () => {
   place-items: center;
   border: 0;
   border-radius: 999px;
-  color: var(--surface);
-  background: rgba(26, 38, 24, 0.62);
+  color: var(--ink);
+  background: rgba(11, 13, 28, 0.72);
+  font-size: 12px;
   cursor: pointer;
 }
-.remove-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-.quick-prompts {
+.quick-qs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 9px;
   justify-content: center;
-  max-width: 672px;
-  margin: 24px auto 0;
+  flex-wrap: wrap;
 }
-.pill {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
+.tag-pill {
+  padding: 7px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
   border-radius: 999px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--ink-dim);
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--font-body);
+  font-size: 12.5px;
   cursor: pointer;
-  transition:
-    color 0.2s,
-    border-color 0.2s,
-    background 0.2s;
+  transition: all 0.3s;
 }
-.pill:hover {
-  border-color: var(--brand-300);
-  color: var(--brand-700);
-  background: var(--brand-soft);
+.tag-pill:hover {
+  border-color: transparent;
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--mint));
+  transform: translateY(-2px);
 }
 
-/* ---------- 回答区 ---------- */
-.thread-section {
-  padding: 40px 0;
-}
-.thread-inner {
+/* ---------- 问答区 ---------- */
+.thread {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
+  width: 100%;
+  max-width: 880px;
+  flex: none;
+  margin: 0 auto;
+  padding: 18px 0 6px;
 }
-.ask-row {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: flex-start;
-  gap: 12px;
-}
-.ask-col {
-  display: flex;
-  min-width: 0;
-  max-width: min(70%, 720px);
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-.msg-avatar {
+.mini-avatar {
   display: grid;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  flex: none;
+  width: 26px;
+  height: 26px;
   place-items: center;
-  border-radius: 999px;
-  color: var(--surface);
-  background: var(--brand);
-  font-size: 12px;
-  font-weight: 500;
+  border-radius: 50%;
+  color: #0b0d1c;
+  background: linear-gradient(135deg, var(--amber), var(--magenta));
+  font-size: 11px;
+  font-weight: 700;
 }
-.bubble {
-  padding: 10px 16px;
-  border: 1px solid var(--brand);
-  border-radius: var(--radius-lg);
-  border-top-right-radius: 6px;
-  color: var(--surface);
-  background: var(--brand);
-  font-size: 14px;
-  line-height: 1.625;
+.msg-row {
+  display: flex;
+  gap: 12px;
+  max-width: 84%;
+  animation: msg-in 0.25s ease;
+}
+.msg-row.me {
+  flex-direction: row-reverse;
+  align-self: flex-end;
+}
+.msg-row .mini-avatar {
+  width: 36px;
+  height: 36px;
+  margin-top: 22px;
+  font-size: 13px;
+}
+.msg-body {
+  min-width: 0;
+}
+.msg-body .m-name {
+  margin-bottom: 6px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.msg-row.me .m-name {
+  text-align: right;
+}
+.msg-bubble {
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  border-top-left-radius: 4px;
+  color: var(--ink-dim);
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 13.5px;
+  line-height: 1.75;
   white-space: pre-wrap;
   word-break: break-word;
+  box-shadow: 0 6px 18px rgba(4, 6, 20, 0.3);
+  text-align: left;
+}
+.msg-row.me .msg-bubble {
+  border-color: rgba(167, 139, 255, 0.35);
+  border-radius: 16px;
+  border-top-right-radius: 4px;
+  color: var(--ink);
+  background: linear-gradient(120deg, rgba(167, 139, 255, 0.32), rgba(89, 227, 255, 0.22));
 }
 .bubble-image {
+  display: block;
   max-width: 240px;
-  border: 1px solid var(--line);
+  margin-top: 8px;
+  border: 1px solid var(--glass-border);
   border-radius: 12px;
 }
-.msg-time {
-  padding: 0 4px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.answer-head {
-  display: flex;
+.typing-bubble {
+  display: inline-flex;
+  gap: 5px;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  padding: 14px 16px;
 }
-.bot-tile {
-  display: grid;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: var(--radius-md);
-  color: var(--surface);
-  background: var(--brand);
+.typing-bubble i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  animation: tp 1.2s ease-in-out infinite;
 }
-.bot-tile svg {
-  width: 16px;
-  height: 16px;
+.typing-bubble i:nth-child(2) {
+  animation-delay: 0.15s;
 }
-.answer-name {
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
+.typing-bubble i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes tp {
+  30% {
+    opacity: 0.35;
+    transform: translateY(-5px);
+  }
+}
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .answer-card {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-static);
+  padding: 22px 24px;
+  border-radius: var(--radius-md);
+  text-align: left;
 }
 .answer-title {
-  margin: 0 0 16px;
+  margin: 0 0 14px;
   color: var(--ink);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: left;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
 }
 .answer-p {
-  margin: 0 0 16px;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.625;
-  text-align: left;
+  margin: 0 0 14px;
+  color: var(--ink-dim);
+  font-size: 13.5px;
+  line-height: 1.8;
 }
 .answer-p:last-of-type {
   margin-bottom: 0;
 }
-
 .sources {
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-  text-align: left;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 .sources-label {
   margin: 0 0 12px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
 }
 .sources-grid {
   display: grid;
@@ -721,30 +675,31 @@ const clearChat = () => {
 }
 .source-item {
   display: flex;
-  align-items: flex-start;
   gap: 12px;
+  align-items: flex-start;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   transition:
-    background 0.2s,
-    border-color 0.2s;
+    background 0.3s,
+    border-color 0.3s;
 }
 .source-item:hover {
-  border-color: var(--brand-300);
-  background: var(--soft);
+  border-color: rgba(89, 227, 255, 0.4);
+  background: rgba(89, 227, 255, 0.06);
 }
 .source-index {
   display: grid;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  flex: none;
+  width: 30px;
+  height: 30px;
   place-items: center;
-  border-radius: var(--radius-md);
-  color: var(--brand-700);
-  background: var(--brand-soft);
+  border-radius: 10px;
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--violet));
+  font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 700;
 }
 .source-text {
   display: flex;
@@ -754,194 +709,183 @@ const clearChat = () => {
 }
 .source-title {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
-  transition: color 0.2s;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: color 0.3s;
 }
 .source-item:hover .source-title {
-  color: var(--brand);
+  color: var(--cyan);
 }
 .source-meta {
   margin-top: 2px;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
-
 .answer-foot {
   display: flex;
   gap: 8px;
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 .foot-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
-  color: var(--muted);
-  background: transparent;
+  color: var(--ink-dim);
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--font-body);
   font-size: 12px;
-  font-weight: 500;
   cursor: pointer;
-  transition:
-    color 0.2s,
-    border-color 0.2s,
-    background 0.2s;
+  transition: all 0.3s;
 }
 .foot-btn:hover {
-  border-color: var(--brand-300);
-  color: var(--brand-700);
-  background: var(--brand-soft);
-}
-.foot-btn svg {
-  width: 14px;
-  height: 14px;
+  border-color: transparent;
+  color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--mint));
 }
 .rated-tip {
-  color: var(--muted);
+  color: var(--mint);
+  font-family: var(--font-mono);
   font-size: 12px;
 }
 
-.typing {
-  display: flex;
-  gap: 6px;
-  align-self: flex-start;
-  padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-.typing .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--warm-500);
-  animation: dot-bounce 1.4s infinite;
-}
-.typing .dot:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.typing .dot:nth-child(3) {
-  animation-delay: 0.4s;
-}
-@keyframes dot-bounce {
-  0%,
-  60%,
-  100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(-6px);
-  }
-}
-
-/* ---------- 能力说明（整条暖色带） ---------- */
-.capabilities {
-  padding: 40px 0;
-  border-top: 1px solid var(--line);
-  background: var(--paper);
-}
-.cap-title {
-  margin: 0 0 32px;
-  color: var(--ink);
-  font: 600 clamp(21.6px, 2vw, 28px)/1.25 var(--font-body);
-  letter-spacing: -0.01em;
-  text-align: center;
-}
-.cap-grid {
+/* ---------- 能力说明 / 引导（fit：两列压缩） ---------- */
+.caps-row {
   display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
   gap: 20px;
+  max-width: 880px;
+  margin: 4px auto 0;
+  width: 100%;
 }
-.cap-card {
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  text-align: left;
+.side-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
 }
-.cap-icon {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  margin-bottom: 16px;
-  border-radius: 12px;
-  color: var(--brand-700);
-  background: var(--brand-soft);
+.side-card h3 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
 }
-.cap-icon svg {
-  width: 20px;
-  height: 20px;
+.side-card h3 i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--violet);
+  box-shadow: 0 0 10px var(--violet);
 }
-.cap-card h3 {
-  margin: 0 0 4px;
-  color: var(--ink);
+.cap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cap-item b {
   font-size: 14px;
   font-weight: 600;
 }
-.cap-card p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.625;
+.cap-item p {
+  margin: 2px 0 0;
+  color: var(--ink-faint);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.join-card {
+  position: relative;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-md);
+  background: linear-gradient(140deg, rgba(167, 139, 255, 0.2), rgba(89, 227, 255, 0.12) 55%, rgba(255, 122, 217, 0.16));
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+.join-card h3 {
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+.join-card p {
+  margin-bottom: 10px;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+.join-card .join-btn {
+  width: 100%;
+  justify-content: center;
 }
 
-@media (min-width: 640px) {
-  .sources-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cap-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+/* ---------- 对话进行中：提问框吸顶压缩 ---------- */
+.ask-hero.is-thread {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0 -24px 6px;
+  padding: 12px 24px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(11, 13, 28, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.ask-hero.is-thread .ask-input {
+  margin-bottom: 0;
 }
 
 @media (min-width: 1024px) {
-  .ask-section {
-    padding: 64px 0 48px;
-  }
-  .thread-section {
-    padding: 56px 0;
-  }
-  .answer-card {
-    padding: 32px;
-  }
-  .capabilities {
-    padding: 56px 0;
+  .ask-hero.is-thread {
+    margin: 0 -32px 6px;
+    padding: 12px 32px 10px;
   }
 }
 
+/* ---------- 窄屏回退 ---------- */
+@media (max-width: 1020px) {
+  .cs-page {
+    overflow: visible;
+  }
+}
 @media (max-width: 700px) {
-  .ask-section {
-    padding: 32px 0 24px;
+  .ask-hero {
+    padding-top: 16px;
   }
-  .ask-section.is-thread {
-    padding: 10px 0;
-  }
-  .hero-title {
-    margin-top: 18px;
+  .ask-hero h1 {
     font-size: 26px;
   }
-  .hero-lede {
-    margin-bottom: 24px;
-    font-size: 16px;
+  .ask-hero p.lede {
+    margin-bottom: 22px;
+    font-size: 14px;
   }
-  .ask-box {
-    padding: 12px 14px;
+  .ask-input {
+    padding: 6px 6px 6px 16px;
   }
-  .thread-section,
-  .capabilities {
-    padding: 24px 0;
+  .thread {
+    padding-top: 14px;
   }
-  .ask-col {
-    max-width: 84%;
+  .msg-row {
+    max-width: 94%;
+  }
+  .caps-row {
+    grid-template-columns: 1fr;
+  }
+  .join-card {
+    padding: 18px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typing .dot {
+  .msg-row {
+    animation: none;
+  }
+  .typing-bubble i {
     animation: none;
   }
 }

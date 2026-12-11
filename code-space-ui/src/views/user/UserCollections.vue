@@ -1,8 +1,9 @@
 <template>
   <div class="user-collections">
-    <div class="collections-header">
-      <h3>我的收藏</h3>
-      <p v-if="!loading && !errorMessage" class="collections-count">共收藏 {{ collections.length }} 篇文章</p>
+    <div class="panel-head">
+      <h2>我的收藏</h2>
+      <p v-if="!loading && !errorMessage" class="p-sub">共收藏 {{ collections.length }} 篇文章</p>
+      <p v-else class="p-sub">收藏的文章都在这里，点击标题可回看原文。</p>
     </div>
 
     <div class="collections-list">
@@ -18,50 +19,32 @@
       </div>
 
       <template v-else-if="collections.length > 0">
-        <el-card v-for="collection in collections" :key="collection.id" class="collection-card">
-          <template #header>
-            <div class="collection-header">
-              <h4 class="collection-title">{{ collection.title || '未命名文章' }}</h4>
-              <div class="collection-actions">
-                <el-button link type="primary" @click="viewCollection(collection.id)"> 查看 </el-button>
-                <el-button
-                  link
-                  type="danger"
-                  :loading="removingId === collection.id"
-                  @click="removeCollection(collection.id)"
-                >
-                  取消收藏
-                </el-button>
-              </div>
-            </div>
-          </template>
-
-          <div class="collection-content">
-            <p class="collection-summary">{{ collection.summary || '作者还没有填写摘要。' }}</p>
-            <div class="collection-meta">
-              <span class="meta-item">
-                <el-icon><User /></el-icon>
-                {{ collection.authorName || '匿名作者' }}
-              </span>
-              <span class="meta-item">
-                <el-icon><Calendar /></el-icon>
-                {{ formatDate(collection.createdAt) }}
-              </span>
-              <span class="meta-item">
-                <el-icon><View /></el-icon>
-                {{ collection.viewCount || 0 }}
-              </span>
-              <span class="meta-item">
-                <el-icon><StarFilled /></el-icon>
-                {{ collection.likeCount || 0 }}
-              </span>
-              <span class="meta-item">
-                <el-icon><Collection /></el-icon>
-                {{ collection.collectCount || 0 }}
-              </span>
-            </div>
+        <div v-for="collection in collections" :key="collection.id" class="tl-card collection-card">
+          <div class="tl-head">
+            <b class="row-title" @click="viewCollection(collection.id)">{{ collection.title || '未命名文章' }}</b>
+            <time>{{ formatDate(collection.createdAt) }}</time>
           </div>
-        </el-card>
+          <p class="row-summary" @click="viewCollection(collection.id)">
+            {{ collection.summary || '作者还没有填写摘要。' }}
+          </p>
+          <div class="tl-metrics">
+            <span>✍ {{ collection.authorName || '匿名作者' }}</span>
+            <span>◈ {{ collection.viewCount || 0 }} 阅读</span>
+            <span>♡ {{ collection.likeCount || 0 }}</span>
+            <span>☆ {{ collection.collectCount || 0 }}</span>
+            <span class="tl-actions">
+              <el-button link type="primary" @click="viewCollection(collection.id)"> 查看 </el-button>
+              <el-button
+                link
+                type="danger"
+                :loading="removingId === collection.id"
+                @click="removeCollection(collection.id)"
+              >
+                取消收藏
+              </el-button>
+            </span>
+          </div>
+        </div>
       </template>
 
       <!-- 空状态 -->
@@ -77,7 +60,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Calendar, Collection, StarFilled, User, View, WarningFilled } from '@element-plus/icons-vue'
+import { WarningFilled } from '@element-plus/icons-vue'
 import { cancelCollect, getMyCollections } from '@/api/collection'
 import { describeRequestError } from '@/utils/errorMessage'
 
@@ -149,27 +132,20 @@ onMounted(load)
   flex-direction: column;
 }
 
-.collections-header {
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+.panel-head h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
 }
-
-.collections-header h3 {
-  margin: 0;
-  font-size: 20px;
-  color: #333;
-  font-weight: 600;
-}
-
-.collections-count {
-  margin: 6px 0 0;
+.p-sub {
+  margin: 0 0 22px;
   font-size: 13px;
-  color: #999;
+  color: var(--ink-faint);
 }
 
 /*
- * 列表自身滚动（配合 UserCenter 锁定的内容区高度），
+ * 列表自身滚动（配合 panel-card 锁定的内容区高度），
  * 让"我的收藏"标题始终固定在卡片顶部。
  */
 .collections-list {
@@ -177,6 +153,14 @@ onMounted(load)
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 4px;
+}
+
+.collections-list > * {
+  flex-shrink: 0;
 }
 
 .loading-list {
@@ -190,78 +174,96 @@ onMounted(load)
   gap: 10px;
   justify-items: center;
   padding: 40px 24px;
-  border: 1px dashed #e4e7ed;
+  border: 1px dashed rgba(255, 138, 138, 0.35);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
   text-align: center;
 }
 
 .state-card > .el-icon {
   font-size: 28px;
-  color: #e6a23c;
+  color: var(--amber);
 }
 
 .state-card h4 {
   margin: 0;
   font-size: 16px;
-  color: #333;
+  color: var(--ink);
 }
 
 .state-card p {
   margin: 0;
-  color: #999;
+  color: var(--ink-faint);
   font-size: 13px;
 }
 
-.collection-card {
-  margin-bottom: 16px;
+/* ---------- 玻璃行卡（拷自原型 .tl-card） ---------- */
+.tl-card {
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  transition: all 0.3s;
 }
-
-.collection-header {
+.tl-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.tl-head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-}
-
-.collection-title {
-  margin: 0;
-  font-size: 16px;
-  color: #333;
-  font-weight: 500;
-}
-
-.collection-content {
-  padding: 10px 0;
-}
-
-.collection-summary {
-  margin: 0 0 12px 0;
-  color: #666;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.collection-meta {
-  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
-  gap: 16px;
 }
-
-.meta-item {
+.tl-head b {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+}
+.tl-head time {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+}
+.row-title {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.row-title:hover {
+  color: var(--cyan);
+}
+.row-summary {
+  font-size: 13px;
+  color: var(--ink-dim);
+  margin: 0 0 10px;
+  line-height: 1.7;
+  cursor: pointer;
+}
+.tl-metrics {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: #999;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+.tl-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
 }
 
 :deep(.el-empty) {
   padding: 40px 0;
 }
 
-:deep(.el-card__header) {
-  padding: 12px 20px;
-}
-
-:deep(.el-card__body) {
-  padding: 16px 20px;
+@media (max-width: 640px) {
+  .tl-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
 }
 </style>
