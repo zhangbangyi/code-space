@@ -1,53 +1,47 @@
 <template v-if="comment.children && comment.children.length">
   <div class="comment-node">
     <div class="comment-item">
-      <a-comment>
-        <template #author>
-          <span class="comment-author">{{ props.comment.authorName }}</span>
-        </template>
-        <template #avatar>
-          <a-avatar
-            class="avatar"
-            :src="props.comment.avatar || 'https://joeschmoe.io/api/v1/random'"
-            :alt="props.comment.authorName"
+      <span class="mini-avatar">{{ props.comment.authorName?.charAt(0) || '码' }}</span>
+      <div class="item-main">
+        <div class="c-head">
+          <b>{{ props.comment.authorName }}</b>
+          <time>{{ formatTime(props.comment.createdAt) }}</time>
+        </div>
+        <p class="comment-content">{{ props.comment.content }}</p>
+        <div class="c-actions">
+          <span @click="replyToChild(props.comment.id)">回复</span>
+          <span @click="deleteComment(props.comment.id)">删除</span>
+        </div>
+
+        <div v-if="props.activeIndex === props.comment.id" class="reply-form-wrapper">
+          <CommentForm
+            :key="props.comment.id"
+            :article-id="String(route.params.articleId)"
+            :parent-id="props.comment.id"
+            placeholder="写下你的回复..."
+            @submit-success="handleChildSubmit"
           />
-        </template>
-        <template #content>
-          <p class="comment-content">{{ props.comment.content }}</p>
-        </template>
-        <template #actions>
-          <span class="action-button" @click="replyToChild(props.comment.id)">回复</span>
-          <span class="action-button" @click="deleteComment(props.comment.id)">删除</span>
-        </template>
-      </a-comment>
+        </div>
 
-      <div v-if="props.activeIndex === props.comment.id" class="reply-form-wrapper">
-        <CommentForm
-          :key="props.comment.id"
-          :article-id="String(route.params.articleId)"
-          :parent-id="props.comment.id"
-          placeholder="写下你的回复..."
-          @submit-success="handleChildSubmit"
-        />
-      </div>
+        <div v-if="hasChildren" class="expand-icon" @click.stop="toggleExpand">
+          {{ isExpanded ? '收起回复' : '查看回复(' + props.comment.children.length + ')' }}
+        </div>
 
-      <div v-if="hasChildren" class="expand-icon" @click.stop="toggleExpand">
-        {{ isExpanded ? '收起回复' : '查看回复(' + props.comment.children.length + ')' }}
-      </div>
-
-      <div v-show="isExpanded" class="children">
-        <CommentNode
-          v-for="child in props.comment.children"
-          :key="child.id"
-          :comment="child"
-          :active-index="props.activeIndex"
-          @update:active-index="replyToChild"
-        />
+        <div v-show="isExpanded" class="children">
+          <CommentNode
+            v-for="child in props.comment.children"
+            :key="child.id"
+            :comment="child"
+            :active-index="props.activeIndex"
+            @update:active-index="replyToChild"
+          />
+        </div>
       </div>
     </div>
   </div>
 </template>
 <script setup lang="ts">
+import dayjs from 'dayjs'
 import { ref, computed, inject, type PropType } from 'vue'
 
 import { useRoute } from 'vue-router'
@@ -99,103 +93,124 @@ const toggleExpand = () => {
     isExpanded.value = !isExpanded.value
   }
 }
+
+/** 时间统一为「YYYY-MM-DD HH:mm」（原型 c-head time 格式） */
+const formatTime = (value?: string) => (value ? dayjs(value).format('YYYY-MM-DD HH:mm') : '')
 </script>
 <style scoped>
+/* ---------- 楼中楼回复（原型 .comment-item 缩进层级版） ---------- */
 .comment-node {
-  margin-top: 16px;
+  margin-top: 2px;
 }
 
 .comment-item {
-  padding: 16px;
-  border: 1px solid #f0f0f0;
-  border-radius: 6px;
-  background-color: #fff;
-  transition: box-shadow 0.3s ease;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-}
-
-.comment-item:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  border-color: #e8e8e8;
-}
-
-.header {
-  cursor: pointer;
-}
-
-.comment-actions {
   display: flex;
   gap: 12px;
-  margin-top: 8px;
+  padding: 12px 0 4px;
 }
 
-.action-button {
+.mini-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
   font-size: 12px;
-  color: #666;
-  cursor: pointer;
-  padding: 3px 6px;
-  border-radius: 3px;
-  transition: all 0.3s ease;
+  font-weight: 700;
+  color: #0b0d1c;
+  background: linear-gradient(135deg, var(--amber), var(--magenta));
+  user-select: none;
 }
 
-.action-button:hover {
-  background-color: #f0f0f0;
-  color: #333;
+.item-main {
+  flex: 1;
+  min-width: 0;
 }
 
-.comment-author {
-  font-weight: 600;
-  color: #1890ff;
-  font-size: 14px;
+.c-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.c-head b {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.c-head time {
+  font-size: 11px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
 }
 
 .comment-content {
-  margin: 8px 0;
-  line-height: 1.5;
-  color: #333;
-  font-size: 14px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-dim);
+  word-break: break-word;
 }
 
-.avatar {
-  margin-right: 10px;
+.c-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.c-actions span {
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.c-actions span:hover {
+  color: var(--cyan);
 }
 
 .reply-form-wrapper {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  margin-top: 12px;
 }
 
 .expand-icon {
-  display: inline-block;
-  margin-top: 12px;
-  padding: 4px 8px;
-  background-color: #f0f2f5;
-  color: #666;
-  border-radius: 4px;
-  cursor: pointer;
+  display: inline-flex;
+  margin-top: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: var(--font-mono);
   font-size: 12px;
-  transition: all 0.3s ease;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 0.3s ease;
 }
 
 .expand-icon:hover {
-  background-color: #e1e5eb;
-  color: #333;
+  color: var(--cyan);
 }
 
 .children {
-  margin-top: 16px;
+  margin-top: 8px;
   padding-left: 20px;
-  border-left: 1px dashed #e8e8e8;
+  border-left: 1px dashed rgba(255, 255, 255, 0.14);
 }
 
 /* 确保子评论的层级结构清晰 */
 .children .comment-node {
-  margin-top: 12px;
+  margin-top: 0;
 }
 
 .children .children {
-  margin-top: 12px;
+  margin-top: 8px;
   padding-left: 15px;
+}
+
+@media (max-width: 768px) {
+  .children {
+    padding-left: 12px;
+  }
 }
 </style>

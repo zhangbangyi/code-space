@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CodeSpace · 玻璃拟态整站重设计</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* ================= 设计令牌 ================= */
+  :root {
+    --bg-deep: #0b0d1c;
+    --ink: #eef0ff;
+    --ink-dim: rgba(238, 240, 255, 0.62);
+    --ink-faint: rgba(238, 240, 255, 0.38);
+    --glass: rgba(255, 255, 255, 0.055);
+    --glass-strong: rgba(255, 255, 255, 0.09);
+    --glass-border: rgba(255, 255, 255, 0.13);
+    --blur: 22px;
+    --cyan: #59e3ff;
+    --violet: #a78bff;
+    --magenta: #ff7ad9;
+    --amber: #ffc46b;
+    --mint: #7dffc4;
+    --danger: #ff8a8a;
+    --radius-lg: 26px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --font-display: "Noto Serif SC", serif;
+    --font-latin: "Fraunces", serif;
+    --font-body: "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", monospace;
+    --shadow-glass: 0 18px 50px rgba(4, 6, 20, 0.45);
+    --shadow-lift: 0 26px 70px rgba(4, 6, 20, 0.6);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font-body); background: var(--bg-deep); color: var(--ink); overflow-x: hidden; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+  ::selection { background: rgba(167, 139, 255, 0.45); color: #fff; }
+  a { color: inherit; }
+
+  /* ================= 极光背景 ================= */
+  .aurora { position: fixed; inset: 0; z-index: -2; overflow: hidden; background:
+      radial-gradient(ellipse 80% 55% at 50% -12%, rgba(90, 80, 200, 0.35), transparent 60%), var(--bg-deep); }
+  .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.5; will-change: transform; }
+  .orb-1 { width: 46vw; height: 46vw; left: -12vw; top: -14vw; background: radial-gradient(circle, rgba(89,227,255,0.75), transparent 65%); animation: drift1 26s ease-in-out infinite alternate; }
+  .orb-2 { width: 40vw; height: 40vw; right: -10vw; top: 4vw; background: radial-gradient(circle, rgba(167,139,255,0.8), transparent 65%); animation: drift2 32s ease-in-out infinite alternate; }
+  .orb-3 { width: 34vw; height: 34vw; left: 22vw; bottom: -16vw; background: radial-gradient(circle, rgba(255,122,217,0.55), transparent 65%); animation: drift3 30s ease-in-out infinite alternate; }
+  .orb-4 { width: 22vw; height: 22vw; right: 16vw; bottom: 6vw; background: radial-gradient(circle, rgba(255,196,107,0.4), transparent 65%); animation: drift1 24s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { to { transform: translate(9vw, 7vh) scale(1.12); } }
+  @keyframes drift2 { to { transform: translate(-8vw, 10vh) scale(0.92); } }
+  @keyframes drift3 { to { transform: translate(6vw, -9vh) scale(1.08); } }
+  .grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E"); }
+
+  /* ================= 通用组件 ================= */
+  .container { width: min(1200px, 92vw); margin: 0 auto; }
+  .glass { background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+    backdrop-filter: blur(var(--blur)) saturate(160%); -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+    box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255,255,255,0.14); }
+  .eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--ink-faint);
+    display: inline-flex; align-items: center; gap: 10px; }
+  .eyebrow::before { content: ""; width: 26px; height: 1px; background: linear-gradient(90deg, var(--cyan), transparent); }
+  .num { font-family: var(--font-latin); font-weight: 600; }
+
+  .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 11px 24px; border-radius: 999px; border: none; cursor: pointer;
+    font-family: var(--font-body); font-size: 14px; font-weight: 600; color: #0b0d1c;
+    background: linear-gradient(120deg, var(--cyan), var(--violet) 70%, var(--magenta)); background-size: 160% 100%;
+    box-shadow: 0 6px 24px rgba(120,160,255,0.4); transition: all 0.35s; }
+  .btn-primary:hover { background-position: 90% 0; transform: translateY(-2px); box-shadow: 0 10px 32px rgba(150,130,255,0.55); }
+  .btn-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: var(--ink);
+    font-size: 14px; font-family: var(--font-body); backdrop-filter: blur(10px); transition: all 0.3s; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.11); transform: translateY(-2px); }
+  .btn-danger { background: rgba(255,138,138,0.1); border: 1px solid rgba(255,138,138,0.35); color: var(--danger); }
+  .btn-danger:hover { background: rgba(255,138,138,0.2); }
+
+  .badge { font-size: 11px; padding: 4px 11px; border-radius: 999px; font-weight: 600; }
+  .badge.hot { background: linear-gradient(120deg, var(--magenta), var(--amber)); color: #0b0d1c; }
+  .badge.new { background: rgba(125,255,196,0.14); color: var(--mint); border: 1px solid rgba(125,255,196,0.3); }
+  .badge.ok { background: rgba(125,255,196,0.14); color: var(--mint); border: 1px solid rgba(125,255,196,0.3); }
+  .badge.draft { background: rgba(255,196,107,0.14); color: var(--amber); border: 1px solid rgba(255,196,107,0.3); }
+
+  .card-tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; padding: 5px 13px; border-radius: 999px;
+    background: rgba(89,227,255,0.12); color: var(--cyan); border: 1px solid rgba(89,227,255,0.3); }
+  .card-tag.v { background: rgba(167,139,255,0.13); color: var(--violet); border-color: rgba(167,139,255,0.32); }
+  .card-tag.m { background: rgba(255,122,217,0.12); color: var(--magenta); border-color: rgba(255,122,217,0.3); }
+  .card-tag.a { background: rgba(255,196,107,0.12); color: var(--amber); border-color: rgba(255,196,107,0.3); }
+
+  /* 表单控件（玻璃版） */
+  .g-label { display: block; font-size: 13px; color: var(--ink-dim); margin-bottom: 8px; font-weight: 500; }
+  .g-input, .g-select, .g-textarea {
+    width: 100%; padding: 12px 16px; border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.13);
+    color: var(--ink); font-family: var(--font-body); font-size: 14px; outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+  }
+  .g-input::placeholder, .g-textarea::placeholder { color: var(--ink-faint); }
+  .g-input:focus, .g-select:focus, .g-textarea:focus { border-color: rgba(89,227,255,0.5); box-shadow: 0 0 0 3px rgba(89,227,255,0.12); background: rgba(255,255,255,0.08); }
+  .g-textarea { resize: vertical; min-height: 120px; line-height: 1.8; }
+  .g-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23aab' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; cursor: pointer; }
+  .g-select option { background: #141731; color: var(--ink); }
+
+  /* 入场动画 */
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.9s cubic-bezier(.22,.9,.3,1), transform 0.9s cubic-bezier(.22,.9,.3,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ================= 页面路由 ================= */
+  .page { display: none; }
+  .page.active { display: block; animation: pageIn 0.55s cubic-bezier(.22,.9,.3,1); }
+  @keyframes pageIn { from { opacity: 0; transform: translateY(18px); } }
+
+  /* ================= 全窗口展示：除首页外无页面级滚动条 ================= */
+  html.fit { overflow: hidden; height: 100%; }
+  body.fit { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  body.fit footer.site-foot { flex: none; margin: 0 auto 14px; }
+  /* 导航占实际高度，页面自动填满剩余空间，任何窗口尺寸都不裁切 */
+  body.fit header.nav { flex: none; }
+  body.fit .page.active { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  /* 内部滚动容器允许收缩，防止内容把布局撑爆 */
+  body.fit .article-body, body.fit #p-article aside, body.fit .publish-side, body.fit .id-card, body.fit .form-card,
+  body.fit .panel-card, body.fit .chat-main, body.fit .chat-layout aside,
+  body.fit .monitor-grid > div, body.fit .login-card { min-height: 0; }
+  /* 双栏网格改为拉伸对齐：格子高度受布局约束，内部滚动才生效，底部不裁切 */
+  body.fit .detail-grid, body.fit .publish-grid, body.fit .profile2-layout,
+  body.fit .workspace-grid, body.fit .monitor-grid { align-items: stretch; }
+  body.fit .page.active > .container { flex: 1; min-height: 0; }
+  /* 隐藏内部滚动条：保留滚轮滚动，不显示滑动条 */
+  body.fit * { scrollbar-width: none; }
+  body.fit *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+  /* 登录页：卡片整体居中 */
+  body.fit #p-userLogin .login-wrap { min-height: 0; padding: 10px 0 16px; }
+  body.fit #p-userLogin .login-card { max-height: 100%; overflow-y: auto; }
+
+  /* 全部文章：筛选固定，卡片列表内部滚动，分页固定 */
+  body.fit #p-articles > .container { display: flex; flex-direction: column; gap: 16px; }
+  body.fit #p-articles #archiveList { flex: 1; min-height: 0; overflow-y: auto; align-content: start; grid-auto-rows: min-content; padding: 2px 6px 14px 2px; }
+  body.fit #p-articles .pager { flex: none; margin-top: 6px; }
+
+  /* 文章详情：正文与侧栏各自内部滚动 */
+  body.fit #p-article .article-body { overflow-y: auto; }
+  body.fit #p-article aside { overflow-y: auto; }
+
+  /* 发布页：编辑器占满剩余高度，画布内部滚动 */
+  body.fit #p-articlePublish .publish-main { display: flex; flex-direction: column; min-height: 0; }
+  body.fit #p-articlePublish .editor-mock { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.fit #p-articlePublish .ed-canvas { flex: 1; min-height: 0; overflow-y: auto; }
+  body.fit #p-articlePublish .publish-side { overflow-y: auto; }
+
+  /* 个人资料：封面固定，表单卡内部滚动 */
+  body.fit #p-userInfoDetaile > .container { display: flex; flex-direction: column; gap: 20px; }
+  body.fit #p-userInfoDetaile .profile2-layout { flex: 1; min-height: 0; }
+
+  /* 创作中心：时间线内部滚动 */
+  body.fit #p-userCenter > .container { display: flex; flex-direction: column; gap: 18px; }
+  body.fit #p-userCenter .uc-head { margin: 4px 0 0; }
+  body.fit #p-userCenter .workspace-grid { flex: 1; min-height: 0; }
+  body.fit #p-userCenter .panel-card { overflow-y: auto; }
+
+  /* 聊天室：消息流撑满面板高度 */
+  body.fit #p-message > .container { display: flex; }
+  body.fit #p-message .chat-layout { flex: 1; min-height: 0; }
+  body.fit #p-message .chat-main { height: 100%; min-height: 0; }
+  body.fit #p-message .chat-stream { flex: 1; min-height: 0; max-height: none; }
+  body.fit #p-message .chat-layout aside { overflow-y: auto; }
+
+  /* AI 客服：问答区压缩，对话卡内部滚动 */
+  body.fit #p-customerService > .container { display: flex; flex-direction: column; }
+  body.fit #p-customerService .ask-hero { flex: none; padding: 22px 0 8px; }
+  body.fit #p-customerService .caps-row { flex: none; padding-bottom: 12px; }
+  body.fit #p-customerService .caps-row .side-card { padding: 16px 18px; }
+  body.fit #p-customerService .caps-row .side-card h3 { margin-bottom: 10px; }
+  body.fit #p-customerService .caps-row .join-card { padding: 16px 18px; }
+  body.fit #p-customerService .caps-row .join-card p { margin-bottom: 10px; }
+  /* 矮窗口时整页内容内部滚动，卡片不再被页脚遮挡 */
+  body.fit #p-customerService > .container { overflow-y: auto; }
+  body.fit #p-customerService .ask-hero { padding: 14px 0 4px; }
+  body.fit #p-customerService .ask-hero h1 { font-size: clamp(24px, 3vw, 32px); }
+  body.fit #p-customerService .ask-hero .indexed-chip { margin-bottom: 10px; }
+  body.fit #p-customerService .ask-hero p.lede { margin-bottom: 14px; font-size: 14px; }
+  body.fit #p-customerService .ask-input { margin-bottom: 12px; }
+
+  /* 缓存监控：左右两列各自内部滚动 */
+  body.fit #p-cache .monitor-grid > div { overflow-y: auto; }
+
+  /* 窄屏放弃全窗口模式，回退为普通滚动 */
+  @media (max-width: 1020px) {
+    html.fit { overflow: auto; height: auto; }
+    body.fit { height: auto; overflow: auto; }
+    body.fit footer.site-foot { display: flex; }
+    body.fit .page.active { height: auto; overflow: visible; display: block; }
+  }
+
+  /* ================= 导航 ================= */
+  header.nav { position: sticky; top: 14px; z-index: 50; width: min(1200px, 92vw); margin: 14px auto 0;
+    display: flex; align-items: center; gap: 20px; padding: 12px 22px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255,255,255,0.15); }
+  .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); cursor: pointer; }
+  .logo-mark { width: 36px; height: 36px; border-radius: 12px; flex: none; display: grid; place-items: center;
+    background: conic-gradient(from 210deg, var(--cyan), var(--violet), var(--magenta), var(--amber), var(--cyan));
+    box-shadow: 0 4px 18px rgba(167,139,255,0.5), inset 0 0 0 1.5px rgba(255,255,255,0.35);
+    font-family: var(--font-latin); font-weight: 800; font-size: 15px; color: #0b0d1c; }
+  .logo b { font-family: var(--font-latin); font-size: 19px; letter-spacing: 0.02em; font-weight: 700; }
+  .logo small { display: block; font-size: 10px; color: var(--ink-faint); letter-spacing: 0.28em; font-family: var(--font-mono); margin-top: -3px; }
+  nav.links { display: flex; gap: 4px; margin-left: 6px; flex-wrap: wrap; }
+  nav.links a { color: var(--ink-dim); text-decoration: none; font-size: 14px; padding: 8px 15px; border-radius: 999px; transition: all 0.3s; cursor: pointer; }
+  nav.links a:hover { color: var(--ink); background: rgba(255,255,255,0.08); }
+  nav.links a.active { color: #0b0d1c; background: linear-gradient(120deg, var(--cyan), var(--mint)); font-weight: 600; }
+  .nav-search { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; cursor: text;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--ink-faint); font-size: 13px; transition: all 0.3s; min-width: 160px; }
+  .nav-search:hover { background: rgba(255,255,255,0.09); color: var(--ink-dim); }
+  .nav-search kbd { font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 6px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.14); color: var(--ink-faint); }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; flex: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--amber), var(--magenta)); border: 2px solid rgba(255,255,255,0.35);
+    box-shadow: 0 4px 14px rgba(255,150,180,0.35); display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #0b0d1c; }
+
+  /* ================= 页头（已移除装饰性页头，内容直接开始） ================= */
+
+  /* ================= 登录页 ================= */
+  .login-wrap { min-height: calc(100vh - 120px); display: grid; place-items: center; padding: 40px 0 70px; }
+  .login-card { width: min(960px, 94vw); display: grid; grid-template-columns: 1.05fr 0.95fr; overflow: hidden; border-radius: var(--radius-lg); }
+  .login-form { padding: 52px 48px; }
+  .login-form h1 { font-family: var(--font-display); font-size: 32px; font-weight: 900; margin: 14px 0 6px; }
+  .login-form p.sub { color: var(--ink-dim); font-size: 14px; margin-bottom: 30px; }
+  .auth-tabs { display: flex; gap: 6px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 5px; border-radius: 999px; margin-bottom: 26px; width: max-content; }
+  .auth-tabs button { border: none; background: none; color: var(--ink-dim); font-family: var(--font-body); font-size: 13.5px; padding: 8px 22px; border-radius: 999px; cursor: pointer; transition: all 0.3s; }
+  .auth-tabs button.active { background: linear-gradient(120deg, var(--cyan), var(--violet)); color: #0b0d1c; font-weight: 600; }
+  .field { margin-bottom: 18px; }
+  .form-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink-faint); margin: 4px 0 20px; }
+  .form-row label { display: flex; gap: 7px; align-items: center; cursor: pointer; }
+  .form-row a { color: var(--cyan); text-decoration: none; }
+  .login-btn { width: 100%; justify-content: center; }
+  .switch-tip { text-align: center; font-size: 13.5px; color: var(--ink-faint); margin-top: 22px; }
+  .switch-tip a { color: var(--cyan); text-decoration: none; cursor: pointer; }
+  .login-side { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 44px;
+    background: linear-gradient(150deg, rgba(167,139,255,0.24), rgba(89,227,255,0.12) 50%, rgba(255,122,217,0.2)); border-left: 1px solid rgba(255,255,255,0.14); }
+  .login-side::before { content: ""; position: absolute; width: 300px; height: 300px; border-radius: 50%; right: -110px; top: -90px;
+    background: radial-gradient(circle, rgba(255,196,107,0.55), transparent 70%); filter: blur(20px); animation: floaty 8s ease-in-out infinite; }
+  .login-side::after { content: ""; position: absolute; width: 240px; height: 240px; border-radius: 50%; left: -80px; bottom: 20%;
+    background: radial-gradient(circle, rgba(89,227,255,0.4), transparent 70%); filter: blur(18px); animation: floaty 9s ease-in-out 1.2s infinite; }
+  .side-quote { position: relative; z-index: 1; }
+  .side-quote h2 { font-family: var(--font-display); font-size: 27px; font-weight: 900; line-height: 1.5; margin-bottom: 14px; }
+  .side-quote h2 .grad { background: linear-gradient(100deg, var(--cyan), var(--magenta)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .side-quote p { color: var(--ink-dim); font-size: 14px; margin-bottom: 22px; }
+  .side-feats { display: flex; flex-direction: column; gap: 10px; }
+  .side-feats span { display: inline-flex; gap: 10px; align-items: center; font-size: 13.5px; color: var(--ink-dim);
+    padding: 9px 15px; border-radius: 12px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); width: max-content; }
+  .side-feats i { font-style: normal; font-size: 15px; }
+
+  /* ================= 首页 Hero（沿用） ================= */
+  .hero { padding: 88px 0 40px; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 56px; align-items: center; }
+  .hero-kicker { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px; font-size: 13px; color: var(--ink-dim);
+    background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border); backdrop-filter: blur(12px); margin-bottom: 26px; }
+  .hero-kicker i { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px var(--mint); animation: pulse 2.4s infinite; }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+  h1.hero-title { font-family: var(--font-display); font-weight: 900; font-size: clamp(40px, 5vw, 64px); line-height: 1.2; margin-bottom: 22px; }
+  h1.hero-title .grad { background: linear-gradient(100deg, var(--cyan) 5%, var(--violet) 45%, var(--magenta) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; }
+  h1.hero-title .latin { font-family: var(--font-latin); font-weight: 400; font-style: italic; }
+  .hero-lede { font-size: 15.5px; color: var(--ink-dim); max-width: 34em; margin-bottom: 34px; }
+  .hero-actions { display: flex; gap: 16px; align-items: center; margin-bottom: 44px; flex-wrap: wrap; }
+  .hero-stats { display: flex; align-items: center; gap: 28px; }
+  .hero-stats .stat { display: flex; flex-direction: column; }
+  .hero-stats strong { font-family: var(--font-latin); font-size: 32px; font-weight: 600; line-height: 1.1;
+    background: linear-gradient(120deg, #fff, rgba(255,255,255,0.55)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero-stats small { font-size: 12px; color: var(--ink-faint); letter-spacing: 0.12em; margin-top: 4px; }
+  .hero-stats i { width: 1px; height: 40px; background: linear-gradient(180deg, transparent, rgba(255,255,255,0.25), transparent); }
+
+  .hero-visual { position: relative; }
+  .editor-card { border-radius: var(--radius-lg); overflow: hidden; background: rgba(16,19,38,0.55);
+    border: 1px solid var(--glass-border); backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: var(--shadow-lift), inset 0 1px 0 rgba(255,255,255,0.14); animation: floaty 7s ease-in-out infinite; }
+  @keyframes floaty { 50% { transform: translateY(-12px); } }
+  .editor-bar { display: flex; align-items: center; gap: 8px; padding: 13px 18px; background: rgba(255,255,255,0.045); border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .editor-bar .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .editor-bar .filename { margin-left: 10px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
+  .editor-body { padding: 22px 24px 26px; font-family: var(--font-mono); font-size: 13px; line-height: 2.05; }
+  .editor-body .ln { color: rgba(238,240,255,0.22); display: inline-block; width: 26px; user-select: none; }
+  .c-kw { color: var(--magenta); } .c-fn { color: var(--cyan); } .c-str { color: var(--mint); }
+  .c-cm { color: rgba(238,240,255,0.3); font-style: italic; } .c-p { color: var(--ink-dim); }
+  .caret { display: inline-block; width: 8px; height: 16px; background: var(--cyan); vertical-align: -3px; animation: blink 1.1s steps(1) infinite; box-shadow: 0 0 8px var(--cyan); }
+  @keyframes blink { 50% { opacity: 0; } }
+  .featured-card { position: absolute; right: -20px; bottom: -30px; width: 292px; padding: 20px 22px; border-radius: var(--radius-md); cursor: pointer;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    backdrop-filter: blur(26px) saturate(180%); box-shadow: var(--shadow-lift), inset 0 1px 0 rgba(255,255,255,0.3);
+    transition: transform 0.4s cubic-bezier(.22,.9,.3,1); animation: floaty 7s ease-in-out 0.9s infinite; }
+  .featured-card:hover { transform: translateY(-6px) scale(1.02); }
+  .featured-card .fc-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.3em; color: var(--amber); text-transform: uppercase; margin-bottom: 10px; }
+  .featured-card h3 { font-family: var(--font-display); font-size: 16px; font-weight: 700; line-height: 1.5; margin-bottom: 10px; }
+  .featured-card small { font-size: 12px; color: var(--ink-faint); }
+  .fc-spark { position: absolute; top: -14px; right: -14px; width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--amber), var(--magenta)); box-shadow: 0 8px 24px rgba(255,160,130,0.5), inset 0 1px 0 rgba(255,255,255,0.4);
+    display: grid; place-items: center; font-size: 22px; transform: rotate(8deg); }
+
+  /* ================= 区块头 ================= */
+  section.block { padding: 66px 0 30px; }
+  .block-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 34px; }
+  .block-head h2 { font-family: var(--font-display); font-size: clamp(26px, 3vw, 38px); font-weight: 900; margin-top: 12px; }
+  .block-head h2 em { font-family: var(--font-latin); font-weight: 400; font-style: italic; font-size: 0.62em; color: var(--ink-faint); margin-left: 14px; }
+  .link-more { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-dim); font-size: 14px; text-decoration: none;
+    padding: 9px 18px; border-radius: 999px; border: 1px solid transparent; transition: all 0.3s; cursor: pointer; background: none; font-family: var(--font-body); }
+  .link-more:hover { color: var(--ink); border-color: var(--glass-border); background: rgba(255,255,255,0.06); }
+
+  /* ================= 文章卡 ================= */
+  .stories-grid { display: grid; grid-template-columns: 1fr 330px; gap: 28px; align-items: start; }
+  .article-list { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .article-card { position: relative; padding: 24px 24px 20px; border-radius: var(--radius-md); cursor: pointer;
+    background: var(--glass); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(var(--blur)) saturate(150%);
+    box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255,255,255,0.13);
+    transition: transform 0.45s cubic-bezier(.22,.9,.3,1), box-shadow 0.45s, border-color 0.45s; overflow: hidden; }
+  .article-card::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s;
+    background: radial-gradient(420px 200px at var(--mx,50%) var(--my,0%), rgba(167,139,255,0.16), transparent 70%); pointer-events: none; }
+  .article-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lift), inset 0 1px 0 rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.24); }
+  .article-card:hover::before { opacity: 1; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .article-card h3 { font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.55; margin-bottom: 9px; transition: color 0.3s; }
+  .article-card:hover h3 { color: var(--cyan); }
+  .article-card p.excerpt { font-size: 13px; color: var(--ink-dim); margin-bottom: 18px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-meta { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-faint); }
+  .mini-avatar { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #0b0d1c; }
+  .card-meta .metrics { margin-left: auto; display: flex; gap: 13px; font-family: var(--font-mono); font-size: 11.5px; }
+
+  /* 侧栏 */
+  aside.side { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 96px; }
+  .side-card { padding: 24px; border-radius: var(--radius-md); }
+  .side-card h3 { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 9px; }
+  .side-card h3 i { width: 6px; height: 6px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 9px; }
+  .tag-pill { font-size: 12.5px; padding: 7px 15px; border-radius: 999px; cursor: pointer; color: var(--ink-dim);
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.11); transition: all 0.3s; font-family: var(--font-body); }
+  .tag-pill:hover { color: #0b0d1c; background: linear-gradient(120deg, var(--cyan), var(--mint)); border-color: transparent; transform: translateY(-2px); }
+  .tag-pill small { font-family: var(--font-mono); font-size: 10px; opacity: 0.65; margin-left: 4px; }
+  .tag-pill.on { color: #0b0d1c; background: linear-gradient(120deg, var(--violet), var(--magenta)); border-color: transparent; }
+  .rank-item { display: flex; gap: 14px; align-items: flex-start; padding: 12px 10px; border-radius: var(--radius-sm); cursor: pointer;
+    transition: background 0.3s; text-align: left; width: 100%; background: none; border: none; color: inherit; font-family: var(--font-body); }
+  .rank-item:hover { background: rgba(255,255,255,0.07); }
+  .rank-no { font-family: var(--font-latin); font-size: 20px; font-weight: 700; line-height: 1.2; width: 28px; flex: none;
+    background: linear-gradient(120deg, var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rank-item:first-of-type .rank-no { background: linear-gradient(120deg, var(--amber), var(--magenta)); -webkit-background-clip: text; background-clip: text; }
+  .rank-item h4 { font-size: 13.5px; font-weight: 500; line-height: 1.55; }
+  .rank-item small { font-size: 11.5px; color: var(--ink-faint); font-family: var(--font-mono); }
+  .join-card { position: relative; padding: 26px 24px; border-radius: var(--radius-md); overflow: hidden;
+    background: linear-gradient(140deg, rgba(167,139,255,0.2), rgba(89,227,255,0.12) 55%, rgba(255,122,217,0.16));
+    border: 1px solid rgba(255,255,255,0.18); backdrop-filter: blur(var(--blur));
+    box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255,255,255,0.25); }
+  .join-card h3 { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .join-card p { font-size: 13px; color: var(--ink-dim); margin-bottom: 18px; }
+
+  /* 分类筛选（全部文章页） */
+  .filter-block { padding: 22px 24px; border-radius: var(--radius-md); margin-bottom: 20px; }
+  .filter-block h3 { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 14px; }
+  .cat-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+  .pager { display: flex; gap: 8px; justify-content: center; margin-top: 24px; }
+  .pager button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05);
+    color: var(--ink-dim); font-family: var(--font-latin); font-size: 14px; cursor: pointer; transition: all 0.3s; }
+  .pager button:hover { background: rgba(255,255,255,0.12); color: var(--ink); }
+  .pager button.on { background: linear-gradient(120deg, var(--cyan), var(--violet)); color: #0b0d1c; border-color: transparent; font-weight: 700; }
+
+  /* ================= 文章详情 ================= */
+  .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 34px; align-items: start; padding: 44px 0 40px; }
+  .article-body { padding: 42px 46px; border-radius: var(--radius-lg); }
+  .crumb { font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); margin-bottom: 20px; }
+  .crumb a { color: var(--cyan); text-decoration: none; }
+  .article-body h1.title { font-family: var(--font-display); font-size: clamp(26px, 3.2vw, 40px); font-weight: 900; line-height: 1.4; margin-bottom: 18px; }
+  .article-byline { display: flex; align-items: center; gap: 12px; padding: 14px 0 22px; margin-bottom: 26px; border-bottom: 1px solid rgba(255,255,255,0.09); }
+  .article-byline .mini-avatar { width: 40px; height: 40px; font-size: 15px; }
+  .article-byline b { font-size: 14.5px; }
+  .article-byline small { display: block; color: var(--ink-faint); font-size: 12px; }
+  .byline-metrics { margin-left: auto; display: flex; gap: 16px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
+  .article-content p { color: var(--ink-dim); font-size: 15px; margin-bottom: 18px; }
+  .article-content h2 { font-family: var(--font-display); font-size: 23px; font-weight: 700; margin: 34px 0 16px; color: var(--ink); }
+  .article-content h2::before { content: "§ "; color: var(--violet); font-family: var(--font-latin); }
+  .article-content blockquote { padding: 16px 22px; border-left: 3px solid var(--violet); border-radius: 0 14px 14px 0;
+    background: rgba(167,139,255,0.08); color: var(--ink-dim); font-size: 14px; margin-bottom: 18px; }
+  .code-block { border-radius: 14px; overflow: hidden; margin-bottom: 18px; border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(10,12,26,0.6); backdrop-filter: blur(12px); }
+  .code-block .cb-bar { display: flex; align-items: center; gap: 7px; padding: 10px 16px; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .code-block .cb-bar .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .code-block .cb-bar span.fn { margin-left: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); }
+  .code-block pre { padding: 18px 20px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.95; color: var(--ink-dim); overflow-x: auto; }
+  .inline-tags { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 30px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.09); }
+  .interact-bar { display: flex; gap: 14px; margin-top: 22px; }
+  .interact-bar .btn-ghost { font-size: 13.5px; }
+  .interact-bar .liked { color: var(--magenta); border-color: rgba(255,122,217,0.4); background: rgba(255,122,217,0.1); }
+
+  .author-card { padding: 26px; border-radius: var(--radius-md); text-align: center; margin-bottom: 22px; }
+  .author-card .big-avatar { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center;
+    font-family: var(--font-latin); font-size: 26px; font-weight: 800; color: #0b0d1c;
+    background: linear-gradient(135deg, var(--amber), var(--magenta)); border: 3px solid rgba(255,255,255,0.4);
+    box-shadow: 0 8px 26px rgba(255,150,180,0.4); }
+  .author-card h3 { font-family: var(--font-display); font-size: 18px; margin-bottom: 4px; }
+  .author-card p.bio { font-size: 12.5px; color: var(--ink-faint); margin-bottom: 16px; }
+  .author-stats { display: flex; justify-content: center; gap: 22px; margin-bottom: 18px; }
+  .author-stats div b { font-family: var(--font-latin); font-size: 19px; }
+  .author-stats div small { display: block; font-size: 11px; color: var(--ink-faint); }
+  .toc-card { padding: 22px 24px; border-radius: var(--radius-md); margin-bottom: 22px; }
+  .toc-card h3 { font-size: 14px; font-family: var(--font-mono); letter-spacing: 0.2em; color: var(--ink-faint); text-transform: uppercase; margin-bottom: 12px; }
+  .toc-card a { display: block; font-size: 13px; color: var(--ink-dim); text-decoration: none; padding: 7px 0 7px 14px;
+    border-left: 2px solid rgba(255,255,255,0.12); transition: all 0.3s; }
+  .toc-card a:hover, .toc-card a.on { color: var(--cyan); border-left-color: var(--cyan); }
+
+  .comment-section { margin-top: 34px; }
+  .comment-section h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 22px; }
+  .comment-item { display: flex; gap: 14px; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .comment-item .mini-avatar { width: 38px; height: 38px; font-size: 14px; }
+  .comment-item .c-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .comment-item b { font-size: 14px; }
+  .comment-item time { font-size: 11.5px; color: var(--ink-faint); font-family: var(--font-mono); }
+  .comment-item p { font-size: 13.5px; color: var(--ink-dim); }
+  .comment-item .c-actions { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--ink-faint); }
+  .comment-item .c-actions span { cursor: pointer; transition: color 0.3s; }
+  .comment-item .c-actions span:hover { color: var(--cyan); }
+  .comment-form { margin-top: 22px; display: flex; gap: 12px; align-items: flex-start; }
+
+  /* ================= 发布页 ================= */
+  .publish-grid { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 28px; align-items: start; padding: 44px 0 40px; }
+  .publish-main { padding: 36px 38px; border-radius: var(--radius-lg); }
+  .title-input { font-family: var(--font-display); font-size: 26px !important; font-weight: 700; padding: 14px 18px !important; margin-bottom: 16px; }
+  .editor-mock { border-radius: var(--radius-md); overflow: hidden; border: 1px solid rgba(255,255,255,0.12); background: rgba(10,12,26,0.5); }
+  .ed-toolbar { display: flex; gap: 4px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); }
+  .ed-toolbar button { min-width: 34px; height: 32px; border: none; border-radius: 8px; background: none; color: var(--ink-dim);
+    font-family: var(--font-mono); font-size: 12.5px; cursor: pointer; padding: 0 9px; transition: all 0.25s; }
+  .ed-toolbar button:hover { background: rgba(255,255,255,0.1); color: var(--ink); }
+  .ed-canvas { padding: 22px 24px 26px; font-size: 14px; color: var(--ink-faint); min-height: 300px; line-height: 2; }
+  .ed-canvas .h1line { font-family: var(--font-display); font-size: 20px; color: var(--ink); font-weight: 700; }
+  .ed-canvas .h2line { font-family: var(--font-display); font-size: 16px; color: var(--ink-dim); font-weight: 700; }
+  .ed-canvas .codline { font-family: var(--font-mono); font-size: 12px; color: var(--mint); background: rgba(125,255,196,0.06); padding: 10px 14px; border-radius: 8px; display: block; margin: 10px 0; }
+  .publish-side { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 96px; }
+  .pub-card { padding: 24px; border-radius: var(--radius-md); }
+  .pub-card h3 { font-size: 14px; font-family: var(--font-display); font-weight: 700; margin-bottom: 14px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sel-chip { font-size: 12.5px; padding: 7px 15px; border-radius: 999px; cursor: pointer; color: var(--ink-dim);
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.11); font-family: var(--font-body); transition: all 0.3s; }
+  .sel-chip.on { color: #0b0d1c; background: linear-gradient(120deg, var(--cyan), var(--mint)); border-color: transparent; font-weight: 600; }
+  .tag-input-row { display: flex; gap: 8px; }
+  .tag-input-row .g-input { flex: 1; padding: 9px 14px; font-size: 13px; }
+  .publish-actions { display: flex; gap: 12px; margin-top: 8px; }
+  .publish-actions .btn-ghost, .publish-actions .btn-primary { flex: 1; justify-content: center; }
+
+  /* ================= 个人资料页（userInfoDetaile）：身份卡 + 表单卡 ================= */
+  .profile2-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: stretch; padding: 44px 0 40px; }
+  .id-card { padding: 18px 20px 14px; border-radius: var(--radius-lg); display: flex; flex-direction: column; }
+  .id-avatar-wrap { position: relative; width: 68px; margin: 0 auto 8px; }
+  .id-avatar { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center;
+    font-family: var(--font-latin); font-size: 26px; font-weight: 800; color: #0b0d1c;
+    background: linear-gradient(135deg, var(--amber), var(--magenta)); border: 3px solid rgba(255,255,255,0.4);
+    box-shadow: 0 8px 22px rgba(255,150,180,0.4); }
+  .id-status { position: absolute; right: 3px; bottom: 3px; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--mint); border: 2.5px solid rgba(11,13,28,0.92); box-shadow: 0 0 10px var(--mint); }
+  .id-card h1 { font-family: var(--font-display); font-size: 21px; font-weight: 900; text-align: center; }
+  /* 桌面端参与卡片纵向排布；窄屏单列时变为横排文本块 */
+  .id-main { display: contents; }
+  .id-username { text-align: center; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); margin-bottom: 5px; }
+  .id-bio { text-align: center; font-size: 12.5px; color: var(--ink-dim); line-height: 1.65; margin-bottom: 10px; }
+  .avatar-actions2 { display: flex; gap: 8px; justify-content: center; margin-bottom: 5px; }
+  .avatar-actions2 .btn-ghost { padding: 6px 12px; font-size: 12px; }
+  .avatar-note { text-align: center; font-size: 10.5px; color: var(--ink-faint); margin-bottom: 10px; }
+  .id-divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent); margin-bottom: 10px; }
+  .id-facts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .id-fact { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--ink-dim);
+    padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+  .id-fact i { font-style: normal; width: 23px; height: 23px; border-radius: 8px; display: grid; place-items: center;
+    font-size: 11px; flex: none; background: rgba(89,227,255,0.12); border: 1px solid rgba(89,227,255,0.28); }
+  .id-fact span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .id-completeness { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; margin-bottom: 10px;
+    background: rgba(125,255,196,0.07); border: 1px dashed rgba(125,255,196,0.3); }
+  .ring { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: conic-gradient(var(--mint) 82%, rgba(255,255,255,0.12) 0); }
+  .ring i { width: 34px; height: 34px; border-radius: 50%; background: #12152b; display: grid; place-items: center;
+    font-family: var(--font-latin); font-size: 11px; font-weight: 700; color: var(--mint); font-style: normal; }
+  .id-completeness p { font-size: 11.5px; color: var(--ink-dim); line-height: 1.6; }
+  .id-stats { display: flex; margin-bottom: 10px; }
+  .id-stats div { flex: 1; text-align: center; }
+  .id-stats b { font-family: var(--font-latin); font-size: 16px; display: block; }
+  .id-stats small { font-size: 10.5px; color: var(--ink-faint); }
+  .form-card { padding: 18px 26px 16px; border-radius: var(--radius-lg); overflow-y: auto; }
+  .form-card .section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .form-card .section-heading h2 { font-family: var(--font-display); font-size: 20px; font-weight: 900; margin-top: 6px; }
+  .form-card .field { margin-bottom: 11px; }
+  .form-card .g-label { font-size: 12.5px; margin-bottom: 5px; }
+  .form-card .g-input, .form-card .g-select { padding: 9px 14px; font-size: 13.5px; }
+  .form-card .g-textarea { padding: 10px 14px; font-size: 13.5px; }
+  .form-card .form-actions { margin-top: 12px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .form-actions { display: flex; align-items: center; gap: 10px; margin-top: 28px; }
+  .action-spacer { flex: 1; }
+
+  /* ================= 个人中心 ================= */
+  .uc-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 44px 0 24px; flex-wrap: wrap; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 26px; }
+  .sum-card { padding: 22px 24px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 16px; }
+  .sum-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .sum-card:nth-child(1) .sum-icon { background: rgba(89,227,255,0.14); border: 1px solid rgba(89,227,255,0.3); }
+  .sum-card:nth-child(2) .sum-icon { background: rgba(167,139,255,0.14); border: 1px solid rgba(167,139,255,0.3); }
+  .sum-card:nth-child(3) .sum-icon { background: rgba(255,196,107,0.14); border: 1px solid rgba(255,196,107,0.3); }
+  .sum-card:nth-child(4) .sum-icon { background: rgba(255,122,217,0.14); border: 1px solid rgba(255,122,217,0.3); }
+  .sum-card b { font-family: var(--font-latin); font-size: 26px; line-height: 1.1; display: block; }
+  .sum-card small { font-size: 12px; color: var(--ink-faint); }
+  .workspace-grid { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: 24px; align-items: start; padding-bottom: 46px; }
+  .workspace-nav { padding: 16px; border-radius: var(--radius-md); position: sticky; top: 96px; display: flex; flex-direction: column; gap: 5px; }
+  .workspace-nav a { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; text-decoration: none;
+    color: var(--ink-dim); font-size: 14px; transition: all 0.3s; cursor: pointer; }
+  .workspace-nav a:hover { background: rgba(255,255,255,0.07); color: var(--ink); }
+  .workspace-nav a.active { background: linear-gradient(120deg, rgba(167,139,255,0.3), rgba(89,227,255,0.18)); color: var(--ink); font-weight: 600;
+    border: 1px solid rgba(167,139,255,0.35); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15); }
+  .workspace-nav a i { font-style: normal; font-size: 16px; }
+  .panel-card { padding: 30px 32px; border-radius: var(--radius-lg); }
+  .panel-card h2 { font-family: var(--font-display); font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+  .panel-card .p-sub { font-size: 13px; color: var(--ink-faint); margin-bottom: 26px; }
+  .timeline { position: relative; padding-left: 30px; }
+  .timeline::before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 1.5px;
+    background: linear-gradient(180deg, var(--cyan), var(--violet), transparent); }
+  .tl-item { position: relative; padding: 0 0 24px; }
+  .tl-item::before { content: ""; position: absolute; left: -27px; top: 10px; width: 11px; height: 11px; border-radius: 50%;
+    background: var(--bg-deep); border: 2.5px solid var(--cyan); box-shadow: 0 0 10px rgba(89,227,255,0.6); }
+  .tl-card { padding: 20px 22px; border-radius: var(--radius-md); background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.11); cursor: pointer; transition: all 0.3s; }
+  .tl-card:hover { transform: translateX(4px); border-color: rgba(255,255,255,0.22); }
+  .tl-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tl-head b { font-family: var(--font-display); font-size: 15.5px; }
+  .tl-head time { margin-left: auto; font-size: 11.5px; color: var(--ink-faint); font-family: var(--font-mono); }
+  .tl-card p { font-size: 13px; color: var(--ink-dim); margin-bottom: 10px; }
+  .tl-metrics { display: flex; gap: 16px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); }
+
+  /* ================= 聊天室（WebSocket 实时聊天） ================= */
+  .chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; align-items: start; padding: 44px 0 40px; }
+  .chat-main { display: flex; flex-direction: column; overflow: hidden; }
+  .chat-topbar { display: flex; align-items: center; gap: 12px; padding: 16px 24px; flex-wrap: wrap;
+    border-bottom: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.04); }
+  .chat-topbar b.title { font-family: var(--font-display); font-size: 18px; font-weight: 900; }
+  .conn-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 15px; border-radius: 999px;
+    font-size: 12px; font-family: var(--font-mono); }
+  .conn-chip.on { color: var(--mint); background: rgba(125,255,196,0.1); border: 1px solid rgba(125,255,196,0.3); }
+  .conn-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); animation: pulse 2s infinite; }
+  .chat-topbar .spacer { flex: 1; }
+  .chat-stream { padding: 24px 26px 16px; min-height: 400px; max-height: 460px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 16px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+  .chat-stream::-webkit-scrollbar { width: 5px; }
+  .chat-stream::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+  .sys-chip { align-self: center; font-size: 11.5px; color: var(--ink-faint); padding: 6px 16px; border-radius: 999px;
+    background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.16); font-family: var(--font-mono); text-align: center; }
+  .chat-divider { align-self: center; font-size: 11px; color: var(--ink-faint); font-family: var(--font-mono);
+    display: flex; align-items: center; gap: 14px; }
+  .chat-divider::before, .chat-divider::after { content: ""; width: 64px; height: 1px; background: rgba(255,255,255,0.1); }
+  .msg-row { display: flex; gap: 12px; max-width: 84%; }
+  .msg-row.me { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-row .mini-avatar { width: 36px; height: 36px; font-size: 13px; margin-top: 22px; }
+  .msg-body { min-width: 0; }
+  .msg-body .m-name { font-size: 11.5px; color: var(--ink-faint); font-family: var(--font-mono); margin-bottom: 6px; }
+  .msg-row.me .m-name { text-align: right; }
+  .msg-bubble { padding: 12px 16px; border-radius: 16px; border-top-left-radius: 4px; font-size: 13.5px; line-height: 1.75;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: var(--ink-dim);
+    box-shadow: 0 6px 18px rgba(4,6,20,0.3); }
+  .msg-row.me .msg-bubble { background: linear-gradient(120deg, rgba(167,139,255,0.32), rgba(89,227,255,0.22));
+    border-color: rgba(167,139,255,0.35); border-radius: 16px; border-top-right-radius: 4px; color: var(--ink); }
+  .msg-bubble .code { font-family: var(--font-mono); font-size: 11.5px; color: var(--mint);
+    background: rgba(125,255,196,0.08); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(125,255,196,0.22); }
+  .msg-time { font-size: 10.5px; color: var(--ink-faint); font-family: var(--font-mono); margin-top: 6px; }
+  .msg-row.me .msg-time { text-align: right; }
+  .typing-bubble { display: inline-flex; gap: 5px; align-items: center; padding: 14px 16px; }
+  .typing-bubble i { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: tp 1.2s ease-in-out infinite; }
+  .typing-bubble i:nth-child(2) { animation-delay: 0.15s; }
+  .typing-bubble i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes tp { 30% { transform: translateY(-5px); opacity: 0.35; } }
+  .chat-inputbar { padding: 14px 20px 12px; border-top: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.04); }
+  .chat-input-row { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; border-radius: 999px;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); transition: border-color 0.3s, box-shadow 0.3s; }
+  .chat-input-row:focus-within { border-color: rgba(89,227,255,0.5); box-shadow: 0 0 0 3px rgba(89,227,255,0.1); }
+  .chat-input-row .ph { flex: 1; color: var(--ink-faint); font-size: 13.5px; user-select: none; }
+  .chat-input-row .emo { width: 38px; height: 38px; border-radius: 50%; border: none; background: none;
+    color: var(--ink-dim); cursor: pointer; font-size: 17px; transition: background 0.3s; }
+  .chat-input-row .emo:hover { background: rgba(255,255,255,0.12); }
+  .chat-hint { text-align: center; font-size: 11px; color: var(--ink-faint); font-family: var(--font-mono); margin-top: 10px; }
+  .chat-hint b { color: var(--mint); font-weight: 400; }
+  .member-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; transition: background 0.3s; }
+  .member-row:hover { background: rgba(255,255,255,0.07); }
+  .member-row .m-meta { min-width: 0; }
+  .member-row .m-meta b { display: block; font-size: 13.5px; font-weight: 600; }
+  .member-row .m-meta small { font-size: 11px; color: var(--ink-faint); }
+  .member-row .st { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex: none; }
+
+  /* ================= AI 客服 ================= */
+  .ask-hero { text-align: center; padding: 70px 0 34px; }
+  .ask-hero .indexed-chip { display: inline-flex; gap: 8px; align-items: center; padding: 7px 18px; border-radius: 999px; font-size: 12.5px;
+    color: var(--mint); background: rgba(125,255,196,0.08); border: 1px dashed rgba(125,255,196,0.35); font-family: var(--font-mono); margin-bottom: 20px; }
+  .ask-hero h1 { font-family: var(--font-display); font-size: clamp(30px, 4vw, 46px); font-weight: 900; margin-bottom: 12px; }
+  .ask-hero h1 .grad { background: linear-gradient(100deg, var(--cyan), var(--violet), var(--magenta)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ask-hero p.lede { color: var(--ink-dim); font-size: 15px; max-width: 40em; margin: 0 auto 30px; }
+  .ask-input { display: flex; align-items: center; gap: 12px; width: min(720px, 94vw); margin: 0 auto 16px; padding: 8px 8px 8px 22px;
+    border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+    backdrop-filter: blur(18px); box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255,255,255,0.2); transition: border-color 0.3s; }
+  .ask-input:focus-within { border-color: rgba(89,227,255,0.5); }
+  .ask-input span { color: var(--ink-faint); font-size: 14px; flex: 1; }
+  .ask-input .att { width: 38px; height: 38px; border-radius: 50%; border: none; background: rgba(255,255,255,0.08); color: var(--ink-dim);
+    font-size: 15px; cursor: pointer; transition: all 0.3s; }
+  .ask-input .att:hover { background: rgba(255,255,255,0.16); }
+  .quick-qs { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
+  .caps-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 880px; margin: 4px auto 0; padding-bottom: 40px; }
+
+  /* ================= 缓存监控 ================= */
+  .monitor-grid { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,0.9fr); gap: 24px; align-items: start; padding: 44px 0 40px; }
+  .m-card { padding: 26px 28px; border-radius: var(--radius-lg); }
+  .m-card h2 { font-family: var(--font-display); font-size: 19px; font-weight: 900; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+  .m-card h2 .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); animation: pulse 2s infinite; }
+  .desc-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .desc-item { padding: 14px 18px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.1); }
+  .desc-item small { display: block; font-size: 11.5px; color: var(--ink-faint); font-family: var(--font-mono); margin-bottom: 5px; letter-spacing: 0.08em; }
+  .desc-item b { font-size: 14.5px; font-weight: 600; }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 26px; }
+  .metric-card { padding: 20px 22px; border-radius: var(--radius-md); background: var(--glass); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(var(--blur)); box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255,255,255,0.13); }
+  .metric-card small { font-size: 12px; color: var(--ink-faint); }
+  .metric-card .val { font-family: var(--font-latin); font-size: 30px; font-weight: 700; margin: 4px 0 2px; }
+  .metric-card .delta { font-size: 11.5px; font-family: var(--font-mono); }
+  .delta.up { color: var(--mint); } .delta.down { color: var(--magenta); }
+  .bar-chart { display: flex; flex-direction: column; gap: 14px; }
+  .bar-row { display: grid; grid-template-columns: 86px 1fr 60px; gap: 12px; align-items: center; font-size: 12.5px; }
+  .bar-row .b-name { font-family: var(--font-mono); color: var(--ink-dim); }
+  .bar-row .b-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .bar-row .b-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--violet)); box-shadow: 0 0 12px rgba(89,227,255,0.4); }
+  .bar-row:nth-child(2) .b-fill { background: linear-gradient(90deg, var(--violet), var(--magenta)); }
+  .bar-row:nth-child(3) .b-fill { background: linear-gradient(90deg, var(--magenta), var(--amber)); }
+  .bar-row:nth-child(4) .b-fill { background: linear-gradient(90deg, var(--amber), var(--mint)); }
+  .bar-row:nth-child(5) .b-fill { background: linear-gradient(90deg, var(--mint), var(--cyan)); }
+  .bar-row .b-val { font-family: var(--font-mono); color: var(--ink-faint); text-align: right; }
+  .spark { display: flex; align-items: flex-end; gap: 5px; height: 74px; margin-top: 18px; padding: 14px 0 0; border-top: 1px dashed rgba(255,255,255,0.12); }
+  .spark i { flex: 1; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, rgba(89,227,255,0.75), rgba(89,227,255,0.12)); animation: sparkGrow 1s cubic-bezier(.22,.9,.3,1) backwards; }
+  @keyframes sparkGrow { from { height: 0 !important; opacity: 0; } }
+
+  /* ================= 页脚 ================= */
+  /* 页脚：与导航同款胶囊玻璃样式（同宽度/圆角/背景/内边距） */
+  footer.site-foot { margin: 14px auto 16px; width: min(1200px, 92vw); padding: 12px 22px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: var(--shadow-glass), inset 0 1px 0 rgba(255,255,255,0.15); }
+  footer .foot-links { display: flex; gap: 22px; font-size: 13px; color: var(--ink-faint); flex-wrap: wrap; }
+  footer .foot-links a { color: inherit; text-decoration: none; cursor: pointer; transition: color 0.3s; }
+  footer .foot-links a:hover { color: var(--cyan); }
+  footer small { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); }
+
+  /* ================= 响应式 ================= */
+  @media (max-width: 1020px) {
+    .hero-grid, .login-card, .detail-grid, .publish-grid, .monitor-grid, .chat-layout, .caps-row { grid-template-columns: 1fr; gap: 36px; }
+    .stories-grid { grid-template-columns: 1fr; }
+    aside.side, .publish-side, .workspace-nav { position: static; }
+    .profile2-layout { grid-template-columns: 1fr; }
+    /* 单列时身份卡压缩为横排，删除与表单重复的非必要内容 */
+    .id-card { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 16px 20px; }
+    .id-avatar-wrap { width: 64px; margin: 0; }
+    .id-avatar { width: 64px; height: 64px; font-size: 24px; }
+    .id-status { width: 12px; height: 12px; right: 2px; bottom: 2px; }
+    .id-main { display: block; flex: 1; min-width: 200px; }
+    .id-card h1 { font-size: 20px; text-align: left; }
+    .id-username { text-align: left; margin-bottom: 2px; }
+    .id-bio { text-align: left; margin-bottom: 0; }
+    .avatar-actions2, .avatar-note, .id-divider, .id-facts, .id-completeness, .id-stats, .id-cta { display: none; }
+    .workspace-grid { grid-template-columns: 1fr; }
+    .summary-grid, .uc-grid4 { grid-template-columns: 1fr 1fr; }
+    nav.links, .nav-search { display: none; }
+    .featured-card { right: 6px; bottom: -26px; }
+    .login-side { display: none; }
+  }
+  @media (max-width: 620px) {
+    .article-list { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid, .desc-list, .metric-grid { grid-template-columns: 1fr; }
+    .hero { padding-top: 56px; }
+    .article-body, .publish-main { padding: 28px 22px; }
+    .form-actions { flex-wrap: wrap; } .action-spacer { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true">
+  <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div><div class="orb orb-4"></div>
+</div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ==================== 全局导航 ==================== -->
+<header class="nav">
+  <a class="logo" data-go="/layout/articleHome">
+    <span class="logo-mark">C</span>
+    <span><b>CodeSpace</b><small>NARRATIVE BLOG</small></span>
+  </a>
+  <nav class="links" id="mainNav">
+    <a data-go="/layout/articleHome">首页</a>
+    <a data-go="/layout/articles">全部文章</a>
+    <a data-go="/userCenter">创作中心</a>
+    <a data-go="/layout/customerService">AI 助手</a>
+    <a data-go="/layout/message">聊天室</a>
+    <a data-go="/user/userInfoDetaile">个人资料</a>
+  </nav>
+  <div class="nav-search" data-go="/layout/articles">🔍 搜索文章 <kbd>⌘K</kbd></div>
+  <button class="btn-primary" data-go="/layout/articlePublish">＋ 新建文章</button>
+  <div class="avatar" data-go="/user/userInfoDetaile" title="个人资料">岚</div>
+</header>
+
+<!-- ==================== 页面：登录 /userLogin ==================== -->
+<main class="page" id="p-userLogin">
+  <div class="login-wrap container">
+    <div class="login-card glass reveal in">
+      <div class="login-form">
+        <a class="logo" data-go="/layout/articleHome"><span class="logo-mark">C</span><span><b>CodeSpace</b></span></a>
+        <h1>欢迎来到个人博客</h1>
+        <p class="sub">登录后即可创作文章、收藏内容，并与社区互动。</p>
+        <div class="auth-tabs" id="authTabs">
+          <button class="active" data-tab="login">登录</button>
+          <button data-tab="register">注册</button>
+        </div>
+        <form onsubmit="return false">
+          <div class="field" id="regOnly" style="display:none">
+            <label class="g-label">昵称</label>
+            <input class="g-input" placeholder="读者将看到的昵称" />
+          </div>
+          <div class="field">
+            <label class="g-label">用户名 / 邮箱</label>
+            <input class="g-input" placeholder="username 或 name@example.com" />
+          </div>
+          <div class="field">
+            <label class="g-label">密码</label>
+            <input class="g-input" type="password" placeholder="••••••••" />
+          </div>
+          <div class="form-row">
+            <label><input type="checkbox" checked /> 记住我</label>
+            <a>忘记密码？</a>
+          </div>
+          <button class="btn-primary login-btn">登 录 →</button>
+          <p class="switch-tip">还没有账号？<a id="tabSwitch">立即注册</a> · <a data-go="/layout/articleHome">先随便逛逛</a></p>
+        </form>
+      </div>
+      <div class="login-side">
+        <div class="side-quote">
+          <h2>把每一段思考，<br />都写成<span class="grad">值得被读到的故事</span></h2>
+          <p>CodeSpace 是为创作者打造的个人博客工作台，用编辑视角重新组织技术与生活。</p>
+          <div class="side-feats">
+            <span><i>✍️</i> 创作文章 · 富文本与 Markdown 双编辑器</span>
+            <span><i>⭐</i> 收藏内容 · 建立你自己的灵感库</span>
+            <span><i>💬</i> 互动交流 · 评论、聊天室与 AI 问答</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== 页面：首页 /layout/articleHome ==================== -->
+<main class="page" id="p-articleHome">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="hero-kicker reveal in"><i></i>杂志编辑风个人博客 · Glassmorphism Edition</div>
+        <h1 class="hero-title reveal in">记录代码、设计与<br />思考的<span class="grad"><em class="latin">Narrative</em> 叙事空间</span></h1>
+        <p class="hero-lede reveal in">这里是 CodeSpace，一个为创作者打造的个人博客工作台。用文字沉淀灵感，用编辑视角重新组织技术与生活。</p>
+        <div class="hero-actions reveal in">
+          <button class="btn-primary" data-go="/userCenter">进入创作中心 →</button>
+          <button class="btn-ghost" data-go="/layout/customerService">✦ 向文章库提问</button>
+        </div>
+        <div class="hero-stats reveal in">
+          <div class="stat"><strong class="num">128</strong><small>篇文章</small></div><i></i>
+          <div class="stat"><strong class="num">86.4k</strong><small>总阅读</small></div><i></i>
+          <div class="stat"><strong class="num">12.9k</strong><small>获赞</small></div>
+        </div>
+      </div>
+      <div class="hero-visual reveal in">
+        <div class="editor-card">
+          <div class="editor-bar">
+            <span class="dot" style="background:#ff6b6b"></span><span class="dot" style="background:#ffc46b"></span><span class="dot" style="background:#7dffc4"></span>
+            <span class="filename">narrative-space.vue</span>
+          </div>
+          <div class="editor-body">
+            <div><span class="ln">01</span><span class="c-cm">// 用文字沉淀灵感</span></div>
+            <div><span class="ln">02</span><span class="c-kw">const</span> <span class="c-p">blog =</span> <span class="c-fn">createSpace</span><span class="c-p">({</span></div>
+            <div><span class="ln">03</span>&nbsp;&nbsp;theme: <span class="c-str">'glassmorphism'</span><span class="c-p">,</span></div>
+            <div><span class="ln">04</span>&nbsp;&nbsp;voice: <span class="c-str">'editorial'</span><span class="c-p">,</span></div>
+            <div><span class="ln">05</span>&nbsp;&nbsp;stack: [<span class="c-str">'vue3'</span>, <span class="c-str">'vite'</span>, <span class="c-str">'redis'</span>]<span class="c-p">,</span></div>
+            <div><span class="ln">06</span><span class="c-p">})</span><span class="caret"></span></div>
+          </div>
+        </div>
+        <div class="featured-card" data-go="/article/1" role="link" tabindex="0">
+          <div class="fc-spark">✦</div>
+          <div class="fc-label">Weekly Featured</div>
+          <h3>把 Vue3 响应式讲成一期杂志专题：从 Proxy 到依赖收集</h3>
+          <small>岚 · 2.3k 阅读 · 186 点赞</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="container">
+      <div class="block-head reveal in">
+        <div><span class="eyebrow">Latest Stories</span><h2>最新文章<em>the latest issue</em></h2></div>
+        <button class="link-more" data-go="/layout/articles">查看全部 →</button>
+      </div>
+      <div class="stories-grid">
+        <div class="article-list" id="homeArticleList"></div>
+        <aside class="side">
+          <div class="side-card glass reveal in">
+            <h3><i></i>热门标签</h3>
+            <div class="tag-cloud">
+              <button class="tag-pill" data-go="/layout/articles">Vue3<small>24</small></button>
+              <button class="tag-pill" data-go="/layout/articles">CSS<small>18</small></button>
+              <button class="tag-pill" data-go="/layout/articles">设计<small>15</small></button>
+              <button class="tag-pill" data-go="/layout/articles">Redis<small>9</small></button>
+              <button class="tag-pill" data-go="/layout/articles">Vite<small>8</small></button>
+              <button class="tag-pill" data-go="/layout/articles">AI<small>7</small></button>
+              <button class="tag-pill" data-go="/layout/articles">随笔<small>12</small></button>
+            </div>
+          </div>
+          <div class="side-card glass reveal in">
+            <h3><i style="background:var(--amber);box-shadow:0 0 10px var(--amber)"></i>推荐阅读</h3>
+            <button class="rank-item" data-go="/article/1"><span class="rank-no">1</span><div><h4>把 Vue3 响应式讲成一期杂志专题</h4><small>2.3k 阅读 · 186 赞</small></div></button>
+            <button class="rank-item" data-go="/article/2"><span class="rank-no">2</span><div><h4>玻璃拟态在暗色界面里的四个使用尺度</h4><small>1.9k 阅读 · 142 赞</small></div></button>
+            <button class="rank-item" data-go="/article/3"><span class="rank-no">3</span><div><h4>缓存命中率曲线：内容冷热一目了然</h4><small>1.8k 阅读 · 132 赞</small></div></button>
+            <button class="rank-item" data-go="/article/4"><span class="rank-no">4</span><div><h4>编辑排版思维：长文的呼吸感</h4><small>1.2k 阅读 · 98 赞</small></div></button>
+          </div>
+          <div class="join-card reveal in">
+            <h3>加入创作者社区</h3>
+            <p>与 3,000+ 开发者分享你的技术见解与设计灵感。</p>
+            <button class="btn-primary" data-go="/userLogin" style="width:100%;justify-content:center">立即加入</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== 页面：全部文章 /layout/articles ==================== -->
+<main class="page" id="p-articles">
+  <div class="container" style="padding:44px 0 40px">
+    <div class="filter-block glass">
+      <div class="cat-row">
+        <span style="font-size:13px;color:var(--ink-faint);margin-right:4px">🔍</span>
+        <input class="g-input" style="max-width:320px;padding:9px 16px;font-size:13px" placeholder="搜索文章标题或关键词…" />
+        <span style="width:14px"></span>
+        <button class="sel-chip on">全部</button>
+        <button class="sel-chip">前端</button>
+        <button class="sel-chip">后端</button>
+        <button class="sel-chip">设计</button>
+        <button class="sel-chip">AI</button>
+        <button class="sel-chip">随笔</button>
+        <span style="flex:1"></span>
+        <span class="count-chip" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-faint)">共 128 篇 · 关键词「Vue」命中 24 篇</span>
+      </div>
+      <div class="cat-row" style="margin-top:16px;padding-top:16px;border-top:1px dashed rgba(255,255,255,0.1)">
+        <span style="font-size:13px;color:var(--ink-faint);margin-right:4px">🏷 标签</span>
+        <button class="tag-pill on">Vue3<small>24</small></button>
+        <button class="tag-pill">CSS<small>18</small></button>
+        <button class="tag-pill">设计<small>15</small></button>
+        <button class="tag-pill">Redis<small>9</small></button>
+        <button class="tag-pill">Vite<small>8</small></button>
+        <button class="tag-pill">AI<small>7</small></button>
+        <button class="tag-pill">工程化<small>6</small></button>
+      </div>
+    </div>
+    <div class="article-list" style="grid-template-columns:1fr 1fr 1fr" id="archiveList"></div>
+    <div class="pager">
+      <button>‹</button><button class="on">1</button><button>2</button><button>3</button><button>…</button><button>9</button><button>›</button>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== 页面：文章详情 /article/1 ==================== -->
+<main class="page" id="p-article">
+  <div class="container detail-grid">
+    <article class="article-body glass">
+      <p class="crumb"><a data-go="/layout/articles">全部文章</a> / 前端 / 正文</p>
+      <h1 class="title">把 Vue3 响应式讲成一期杂志专题：从 Proxy 到依赖收集</h1>
+      <div class="article-byline">
+        <span class="mini-avatar" style="background:linear-gradient(135deg,#ffc46b,#ff7ad9)">岚</span>
+        <span><b>岚</b><small>2026-12-08 · 前端专栏</small></span>
+        <div class="byline-metrics"><span>◈ 2.3k 阅读</span><span>♡ 186</span><span>☆ 42</span></div>
+      </div>
+      <div class="article-content">
+        <p>响应式系统是 Vue3 最核心的引擎。这篇文章不做 API 罗列，而是像杂志专题一样，把 Proxy 拦截、依赖收集、触发更新三个幕次依次展开，看清数据变化的完整叙事线。</p>
+        <blockquote>一句话概括：Proxy 负责拦截「读写」，WeakMap 负责记住「谁在读」，触发时精确通知「读过的人」。</blockquote>
+        <h2>第一幕：Proxy 拦截</h2>
+        <p>Vue3 用 Proxy 替代了 defineProperty，不再需要递归遍历所有属性，也不存在数组与新增属性的监听盲区。</p>
+        <div class="code-block">
+          <div class="cb-bar"><span class="dot" style="background:#ff6b6b"></span><span class="dot" style="background:#ffc46b"></span><span class="dot" style="background:#7dffc4"></span><span class="fn">reactive.js</span></div>
+          <pre><span style="color:var(--magenta)">function</span> <span style="color:var(--cyan)">reactive</span>(obj) {
+  <span style="color:var(--magenta)">return new</span> <span style="color:var(--cyan)">Proxy</span>(obj, {
+    get(target, key) { <span style="color:rgba(238,240,255,0.3)">/* 拦截读取 */</span> track(target, key); <span style="color:var(--magenta)">return</span> target[key] },
+    set(target, key, val) { target[key] = val; <span style="color:var(--cyan)">trigger</span>(target, key) }
+  })
+}</pre>
+        </div>
+        <h2>第二幕：依赖收集</h2>
+        <p>每个响应式属性背后挂着一个 Set——谁在渲染函数里读过它，谁就被记录为依赖。这正是「杂志订阅」的比喻：读过一期，下期发行时自动寄到。</p>
+        <h2>第三幕：精确触发</h2>
+        <p>数据变更时只通知真正读过该属性的副作用，粒度从「整棵树重渲染」缩小到「某个组件的某段视图」，这是性能叙事的结尾，也是下一期专题的引子。</p>
+        <div class="inline-tags">
+          <span class="card-tag">VUE.JS</span><span class="card-tag v">REACTIVITY</span><span class="card-tag a">源码解析</span>
+        </div>
+        <div class="interact-bar">
+          <button class="btn-ghost liked">♡ 已赞 186</button>
+          <button class="btn-ghost">☆ 收藏 42</button>
+          <button class="btn-ghost" data-go="/layout/message">💬 评论 28</button>
+          <button class="btn-ghost" data-go="/layout/customerService">✦ 问 AI 这篇文章</button>
+        </div>
+      </div>
+
+      <div class="comment-section">
+        <h2>评论 · 28</h2>
+        <div class="comment-item">
+          <span class="mini-avatar" style="background:linear-gradient(135deg,#59e3ff,#7dffc4)">屿</span>
+          <div style="flex:1">
+            <div class="c-head"><b>屿</b><time>2026-12-09 14:22</time></div>
+            <p>「杂志订阅」这个比喻太形象了，终于把 track 和 trigger 的关系讲顺了。请问嵌套 reactive 的清理时机会是下一期的主题吗？</p>
+            <div class="c-actions"><span>♡ 赞 12</span><span>回复</span></div>
+          </div>
+        </div>
+        <div class="comment-item">
+          <span class="mini-avatar" style="background:linear-gradient(135deg,#7dffc4,#59e3ff)">川</span>
+          <div style="flex:1">
+            <div class="c-head"><b>川</b><time>2026-12-08 21:47</time></div>
+            <p>第二幕配图建议再加一张 WeakMap 的依赖表结构图，配合文字食用更佳。</p>
+            <div class="c-actions"><span>♡ 赞 5</span><span>回复</span></div>
+          </div>
+        </div>
+        <div class="comment-form">
+          <span class="mini-avatar" style="background:linear-gradient(135deg,#ffc46b,#ff7ad9);width:38px;height:38px;font-size:14px">岚</span>
+          <input class="g-input" style="flex:1" placeholder="写下你的评论…" />
+          <button class="btn-primary" style="padding:11px 26px">评论</button>
+        </div>
+      </div>
+    </article>
+
+    <aside style="position:sticky;top:96px">
+      <div class="author-card glass">
+        <div class="big-avatar">岚</div>
+        <h3>岚</h3>
+        <p class="bio">@lan_dev · 前端工程师 / 编辑思维爱好者</p>
+        <div class="author-stats">
+          <div><b class="num">32</b><small>文章</small></div>
+          <div><b class="num">21k</b><small>阅读</small></div>
+          <div><b class="num">3.1k</b><small>获赞</small></div>
+        </div>
+        <button class="btn-primary" style="width:100%;justify-content:center">＋ 关注作者</button>
+      </div>
+      <div class="toc-card glass">
+        <h3>目录 · Contents</h3>
+        <a class="on">第一幕：Proxy 拦截</a>
+        <a>第二幕：依赖收集</a>
+        <a>第三幕：精确触发</a>
+        <a>写在最后</a>
+      </div>
+      <div class="join-card">
+        <h3>喜欢这篇？</h3>
+        <p>订阅更新，下一篇杂志专题发布时第一时间收到。</p>
+        <button class="btn-primary" style="width:100%;justify-content:center">订阅专栏</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- ==================== 页面：发布文章 /layout/articlePublish ==================== -->
+<main class="page" id="p-articlePublish">
+  <div class="container publish-grid">
+    <div class="publish-main glass">
+      <input class="g-input title-input" placeholder="给这一期起个标题…" value="玻璃拟态在暗色界面里的四个使用尺度" />
+      <textarea class="g-textarea" style="min-height:80px;margin-bottom:20px" placeholder="摘要会出现在文章列表中（选填）">backdrop-filter 不是滤镜堆砌，而是一种光的调度。从模糊半径到饱和度补偿，聊聊玻璃质感在深色主题下的分寸感。</textarea>
+      <div class="editor-mock">
+        <div class="ed-toolbar">
+          <button><b>B</b></button><button><i>I</i></button><button><u>U</u></button>
+          <button>H1</button><button>H2</button><button>〰</button>
+          <button>❝</button><button>&lt;/&gt;</button><button>⌗</button>
+          <button>🖼</button><button>🔗</button><button>😊</button>
+          <span style="flex:1"></span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);align-self:center">Markdown / 富文本</span>
+        </div>
+        <div class="ed-canvas">
+          <span class="h1line">第一尺度：模糊半径</span><br /><br />
+          暗色底上的玻璃卡建议 18–24px 模糊。过小会显得「脏」，过大则丢失层次…<br /><br />
+          <span class="h2line">第二尺度：透明度补偿</span><br /><br />
+          背景透明度控制在 5%–10%，并叠加 saturate(160%) 抵消深色带来的灰感…<br /><br />
+          <span class="codline">.glass { backdrop-filter: blur(22px) saturate(160%); }</span>
+          <span class="caret" style="margin-top:14px"></span>
+        </div>
+      </div>
+    </div>
+    <aside class="publish-side">
+      <div class="pub-card glass">
+        <h3>分类</h3>
+        <div class="chip-row">
+          <button class="sel-chip on">前端</button><button class="sel-chip">后端</button>
+          <button class="sel-chip">设计</button><button class="sel-chip">AI</button><button class="sel-chip">随笔</button>
+        </div>
+      </div>
+      <div class="pub-card glass">
+        <h3>标签（最多 5 个）</h3>
+        <div class="chip-row" style="margin-bottom:12px">
+          <button class="tag-pill on">CSS ✕</button><button class="tag-pill on">设计 ✕</button>
+        </div>
+        <div class="tag-input-row">
+          <input class="g-input" placeholder="输入标签后回车" />
+          <button class="btn-ghost" style="padding:9px 16px">添加</button>
+        </div>
+      </div>
+      <div class="pub-card glass">
+        <h3>封面与设置</h3>
+        <button class="btn-ghost" style="width:100%;justify-content:center;margin-bottom:10px">🖼 上传封面图</button>
+        <label style="display:flex;gap:9px;align-items:center;font-size:13px;color:var(--ink-dim)">
+          <input type="checkbox" checked /> 允许评论
+        </label>
+      </div>
+      <div class="publish-actions">
+        <button class="btn-ghost">存为草稿</button>
+        <button class="btn-primary">立即发布 ✦</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- ==================== 页面：个人资料 /user/userInfoDetaile ==================== -->
+<main class="page" id="p-userInfoDetaile">
+  <div class="container">
+    <section class="profile2-layout">
+      <!-- 左：身份卡 -->
+      <aside class="id-card glass">
+        <div class="id-avatar-wrap">
+          <div class="id-avatar">岚</div>
+          <span class="id-status" title="在线"></span>
+        </div>
+        <div class="id-main">
+          <h1>岚</h1>
+          <p class="id-username">@lan_dev · 在线</p>
+          <p class="id-bio">前端工程师，相信技术写作应该有杂志的呼吸感。正在写《响应式叙事》系列。</p>
+        </div>
+        <div class="avatar-actions2">
+          <button class="btn-ghost">📤 上传头像</button>
+          <button class="btn-ghost btn-danger">移除</button>
+        </div>
+        <p class="avatar-note">支持 JPG / PNG / WebP · 最大 2MB</p>
+        <div class="id-divider"></div>
+        <div class="id-facts">
+          <div class="id-fact"><i>✉️</i><span>lan@codespace.blog</span></div>
+          <div class="id-fact"><i style="background:rgba(167,139,255,0.14);border-color:rgba(167,139,255,0.3)">📍</i><span>杭州</span></div>
+          <div class="id-fact"><i style="background:rgba(125,255,196,0.12);border-color:rgba(125,255,196,0.28)">🔗</i><span>github.com/lan-dev</span></div>
+          <div class="id-fact"><i style="background:rgba(255,196,107,0.14);border-color:rgba(255,196,107,0.3)">🎂</i><span>1998-06-14</span></div>
+        </div>
+        <div class="id-completeness">
+          <div class="ring"><i>82%</i></div>
+          <p>资料完整度 82%<br />补全手机号可提升至 95%</p>
+        </div>
+        <div class="id-stats">
+          <div><b class="num">1,208</b><small>被浏览</small></div>
+          <div><b class="num">96</b><small>收到回复</small></div>
+          <div><b class="num">32</b><small>文章</small></div>
+        </div>
+        <button class="btn-primary id-cta" data-go="/userCenter" style="width:100%;justify-content:center;margin-top:auto">进入创作中心 →</button>
+      </aside>
+
+      <!-- 右：资料表单卡 -->
+      <section class="form-card glass">
+        <div class="section-heading">
+          <div><span class="eyebrow">Profile Details</span><h2>个人资料</h2></div>
+          <span class="badge ok">✓ 已保存</span>
+        </div>
+        <form onsubmit="return false">
+          <div class="form-grid">
+            <div class="field">
+              <label class="g-label">昵称 *</label>
+              <input class="g-input" value="岚" maxlength="50" placeholder="读者将看到的昵称" />
+            </div>
+            <div class="field">
+              <label class="g-label">邮箱</label>
+              <input class="g-input" value="lan@codespace.blog" placeholder="name@example.com" />
+            </div>
+            <div class="field">
+              <label class="g-label">性别</label>
+              <select class="g-select"><option>保密</option><option selected>男</option><option>女</option></select>
+            </div>
+            <div class="field">
+              <label class="g-label">出生日期</label>
+              <input class="g-input" value="1998-06-14" placeholder="请选择出生日期" />
+            </div>
+            <div class="field">
+              <label class="g-label">所在地</label>
+              <input class="g-input" value="杭州" placeholder="例如：杭州" />
+            </div>
+            <div class="field">
+              <label class="g-label">手机号</label>
+              <input class="g-input" placeholder="可选，格式 1xx-xxxx-xxxx" />
+            </div>
+            <div class="field" style="grid-column:1/-1">
+              <label class="g-label">社交媒体</label>
+              <input class="g-input" value="github.com/lan-dev" placeholder="GitHub、X 或其他主页" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="g-label">个人介绍 <span style="color:var(--ink-faint);font-weight:400">(35 / 255)</span></label>
+            <textarea class="g-textarea" style="min-height:64px" placeholder="介绍你的方向、兴趣，或正在做的事情">前端工程师，相信技术写作应该有杂志的呼吸感。正在写《响应式叙事》系列。</textarea>
+          </div>
+          <div class="form-actions">
+            <button class="btn-ghost btn-danger">清空资料</button>
+            <span class="action-spacer"></span>
+            <button class="btn-ghost">取消</button>
+            <button class="btn-primary">保存资料</button>
+          </div>
+        </form>
+      </section>
+    </section>
+  </div>
+</main>
+
+<!-- ==================== 页面：创作中心 /userCenter ==================== -->
+<main class="page" id="p-userCenter">
+  <div class="container">
+    <div class="uc-head">
+      <div>
+        <span class="eyebrow">Creator Workspace</span>
+        <h1 style="font-family:var(--font-display);font-size:clamp(28px,3.4vw,42px);font-weight:900;margin-top:10px">创作中心<em style="font-family:var(--font-latin);font-style:italic;font-size:0.6em;color:var(--ink-faint)">workspace</em></h1>
+      </div>
+      <button class="btn-primary" data-go="/layout/articlePublish">＋ 发布新文章</button>
+    </div>
+
+    <div class="summary-grid">
+      <div class="sum-card glass"><div class="sum-icon">✍️</div><div><b class="num">32</b><small>我的文章 · 4 篇草稿</small></div></div>
+      <div class="sum-card glass"><div class="sum-icon">👀</div><div><b class="num">21k</b><small>总阅读</small></div></div>
+      <div class="sum-card glass"><div class="sum-icon">❤️</div><div><b class="num">3.1k</b><small>获赞</small></div></div>
+      <div class="sum-card glass"><div class="sum-icon">⭐</div><div><b class="num">486</b><small>被收藏</small></div></div>
+    </div>
+
+    <div class="workspace-grid">
+      <nav class="workspace-nav glass">
+        <a class="active"><i>🌊</i> 动态概览</a>
+        <a><i>📝</i> 我的文章</a>
+        <a><i>⭐</i> 我的收藏</a>
+        <a><i>💬</i> 我的评论</a>
+        <a><i>🔔</i> 我的消息</a>
+        <a data-go="/user/userInfoDetaile"><i>👤</i> 个人资料</a>
+      </nav>
+
+      <div class="panel-card glass">
+        <h2>我的动态</h2>
+        <p class="p-sub">最近发布与互动的时间线，点击卡片可进入文章详情。</p>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-card" data-go="/article/1">
+              <div class="tl-head"><span class="badge new">已发布</span><b>把 Vue3 响应式讲成一期杂志专题</b><time>今天 09:30</time></div>
+              <p>从 Proxy 拦截到精确触发，用杂志专题的结构重讲响应式系统。</p>
+              <div class="tl-metrics"><span>◈ 2.3k 阅读</span><span>♡ 186</span><span>☆ 42</span></div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-card" data-go="/article/2">
+              <div class="tl-head"><span class="badge hot">热门</span><b>玻璃拟态在暗色界面里的四个使用尺度</b><time>12-06</time></div>
+              <p>backdrop-filter 不是滤镜堆砌，而是一种光的调度。</p>
+              <div class="tl-metrics"><span>◈ 1.9k 阅读</span><span>♡ 142</span><span>☆ 30</span></div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-card">
+              <div class="tl-head"><span class="badge draft">草稿</span><b>RAG 的最小实践：把文章库变成知识体</b><time>12-04</time></div>
+              <p>切段、索引、溯源——三个函数让 AI 引用你自己的文章回答问题。</p>
+              <div class="tl-metrics"><span>继续编辑 →</span></div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-card" data-go="/article/3">
+              <div class="tl-head"><span class="badge ok">已发布</span><b>给博客加一层缓存监控：从命中率看内容冷热</b><time>11-28</time></div>
+              <p>把 Redis 命中率曲线画进管理后台，一眼看出哪篇内容被反复翻牌。</p>
+              <div class="tl-metrics"><span>◈ 1.8k 阅读</span><span>♡ 132</span><span>☆ 30</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== 页面：聊天室 /layout/message ==================== -->
+<main class="page" id="p-message">
+  <div class="container">
+    <div class="chat-layout">
+      <!-- 主聊天面板 -->
+      <div class="chat-main glass">
+        <div class="chat-topbar">
+          <b class="title">💬 聊天室</b>
+          <span class="conn-chip on"><i></i>已连接</span>
+          <span class="conn-chip" style="color:var(--ink-dim);background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12)">在线 3 人</span>
+          <span class="spacer"></span>
+          <button class="btn-ghost" style="padding:7px 16px;font-size:12.5px">⟳ 刷新</button>
+        </div>
+
+        <div class="chat-stream">
+          <span class="sys-chip">系统消息 · 欢迎来到 CodeSpace 聊天室，请文明发言</span>
+          <div class="chat-divider">今天 14:32</div>
+
+          <div class="msg-row">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#59e3ff,#7dffc4)">屿</span>
+            <div class="msg-body">
+              <div class="m-name">屿 · 14:32</div>
+              <div class="msg-bubble">有人试过新版首页吗？玻璃卡片在暗色底上的层次感比旧版好太多了。</div>
+            </div>
+          </div>
+
+          <div class="msg-row me">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#ffc46b,#ff7ad9)">岚</span>
+            <div class="msg-body">
+              <div class="m-name">岚 · 14:35</div>
+              <div class="msg-bubble">刚调完封面，模糊值给到 <span class="code">blur(22px) saturate(160%)</span>，正好落在《四个使用尺度》那篇的推荐区间里。</div>
+              <div class="msg-time">已读</div>
+            </div>
+          </div>
+
+          <div class="msg-row">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#7dffc4,#59e3ff)">川</span>
+            <div class="msg-body">
+              <div class="m-name">川 · 14:36</div>
+              <div class="msg-bubble">移动端记得把模糊降到 16px 以下，不然低端机会掉帧 📱</div>
+            </div>
+          </div>
+
+          <span class="sys-chip">系统消息 · 禾 加入了聊天室</span>
+
+          <div class="msg-row">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#a78bff,#ff7ad9)">禾</span>
+            <div class="msg-body">
+              <div class="m-name">禾 · 14:38</div>
+              <div class="msg-bubble">求一篇 RAG 入门，AI 助手那个溯源回答太酷了。</div>
+            </div>
+          </div>
+
+          <div class="msg-row">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#7dffc4,#59e3ff)">川</span>
+            <div class="msg-body">
+              <div class="m-name">川 正在输入…</div>
+              <div class="msg-bubble typing-bubble"><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-inputbar">
+          <div class="chat-input-row">
+            <span class="ph">连接后可发送消息…</span>
+            <button class="emo" title="表情">😊</button>
+            <button class="btn-primary" style="padding:10px 24px">发送 ➤</button>
+          </div>
+          <p class="chat-hint"><b>● 已连接</b> · Enter 发送 · Shift + Enter 换行</p>
+        </div>
+      </div>
+
+      <!-- 右侧：在线成员 / 公告 -->
+      <aside style="display:flex;flex-direction:column;gap:20px;position:sticky;top:96px">
+        <div class="side-card glass">
+          <h3><i style="background:var(--mint);box-shadow:0 0 10px var(--mint)"></i>在线成员 · 3</h3>
+          <div class="member-row">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#ffc46b,#ff7ad9);width:34px;height:34px">岚</span>
+            <div class="m-meta"><b>岚</b><small>@lan_dev · 房主</small></div>
+            <span class="st" style="background:var(--mint);box-shadow:0 0 8px var(--mint)"></span>
+          </div>
+          <div class="member-row">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#59e3ff,#7dffc4);width:34px;height:34px">屿</span>
+            <div class="m-meta"><b>屿</b><small>@yu_dev · 刚刚活跃</small></div>
+            <span class="st" style="background:var(--mint);box-shadow:0 0 8px var(--mint)"></span>
+          </div>
+          <div class="member-row">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#7dffc4,#59e3ff);width:34px;height:34px">川</span>
+            <div class="m-meta"><b>川</b><small>@chuan · 3 分钟前</small></div>
+            <span class="st" style="background:var(--amber);box-shadow:0 0 8px var(--amber)"></span>
+          </div>
+          <div class="member-row">
+            <span class="mini-avatar" style="background:linear-gradient(135deg,#a78bff,#ff7ad9);width:34px;height:34px">禾</span>
+            <div class="m-meta"><b>禾</b><small>@he · 刚刚加入</small></div>
+            <span class="st" style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></span>
+          </div>
+        </div>
+
+        <div class="side-card glass" style="background:linear-gradient(150deg,rgba(255,196,107,0.12),rgba(255,122,217,0.08));border-color:rgba(255,196,107,0.25)">
+          <h3><i style="background:var(--amber);box-shadow:0 0 10px var(--amber)"></i>聊天室公告</h3>
+          <p style="font-size:13px;color:var(--ink-dim)">请文明发言，禁止发布违法内容。技术讨论欢迎直接贴代码，生活闲聊请保持善意。</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== 页面：AI 客服 /layout/customerService ==================== -->
+<main class="page" id="p-customerService">
+  <div class="container ask-hero">
+    <span class="indexed-chip">✦ 已索引 128 篇文章</span>
+    <h1>向 <span class="grad">CodeSpace 文章库</span>提问</h1>
+    <p class="lede">AI 助手会阅读博客中的全部文章，并基于其中的观点、代码和案例给出可溯源的回答。</p>
+    <div class="ask-input">
+      <span>试着问：暗色主题下玻璃卡片的模糊值给多少？</span>
+      <button class="att" title="上传图片">🖼</button>
+      <button class="btn-primary" style="padding:10px 26px">发送 ➤</button>
+    </div>
+    <div class="quick-qs">
+      <button class="tag-pill">响应式系统的核心原理？</button>
+      <button class="tag-pill">缓存命中率怎么看？</button>
+      <button class="tag-pill">Vite 工程化最佳实践</button>
+    </div>
+  </div>
+  <div class="container caps-row">
+    <div class="side-card glass">
+      <h3><i></i>助手能力</h3>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div><b style="font-size:14px">🔍 跨文章检索</b><p style="font-size:12.5px;color:var(--ink-faint)">在全部文章中寻找答案，不必逐篇翻阅。</p></div>
+        <div><b style="font-size:14px">📎 答案可溯源</b><p style="font-size:12.5px;color:var(--ink-faint)">每个回答都会标注参考文章来源，方便核实。</p></div>
+        <div><b style="font-size:14px">⌨️ 代码示例解读</b><p style="font-size:12.5px;color:var(--ink-faint)">基于文章中的代码示例解释实现细节。</p></div>
+      </div>
+    </div>
+    <div class="join-card">
+      <h3>没找到答案？</h3>
+      <p>去聊天室向 3,000+ 创作者直接提问。</p>
+      <button class="btn-primary" data-go="/layout/message" style="width:100%;justify-content:center">进入聊天室</button>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== 页面：缓存监控 /layout/monitor/cache ==================== -->
+<main class="page" id="p-cache">
+  <div class="container monitor-grid">
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <div class="metric-grid">
+        <div class="metric-card"><small>缓存命中率</small><div class="val">92.4<small style="font-size:15px;color:var(--ink-faint)">%</small></div><span class="delta up">▲ 1.8% 较昨日</span></div>
+        <div class="metric-card"><small>QPS</small><div class="val">1,246</div><span class="delta up">▲ 6.2% 较昨日</span></div>
+        <div class="metric-card"><small>平均响应</small><div class="val">0.8<small style="font-size:15px;color:var(--ink-faint)">ms</small></div><span class="delta down">▼ 0.1ms 较昨日</span></div>
+        <div class="metric-card"><small>缓存键数量</small><div class="val">18,302</div><span class="delta up">▲ 324 较昨日</span></div>
+      </div>
+      <div class="m-card glass">
+        <h2><span class="live-dot"></span>高频命令调用统计</h2>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="b-name">GET</span><div class="b-track"><div class="b-fill" style="width:92%"></div></div><span class="b-val">86.1k</span></div>
+          <div class="bar-row"><span class="b-name">SET</span><div class="b-track"><div class="b-fill" style="width:46%"></div></div><span class="b-val">32.4k</span></div>
+          <div class="bar-row"><span class="b-name">EXPIRE</span><div class="b-track"><div class="b-fill" style="width:28%"></div></div><span class="b-val">12.8k</span></div>
+          <div class="bar-row"><span class="b-name">HGETALL</span><div class="b-track"><div class="b-fill" style="width:18%"></div></div><span class="b-val">8.2k</span></div>
+          <div class="bar-row"><span class="b-name">DEL</span><div class="b-track"><div class="b-fill" style="width:9%"></div></div><span class="b-val">4.1k</span></div>
+        </div>
+        <div class="spark">
+          <i style="height:34%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:66%"></i><i style="height:58%"></i>
+          <i style="height:78%"></i><i style="height:64%"></i><i style="height:88%"></i><i style="height:72%"></i><i style="height:94%"></i>
+          <i style="height:60%"></i><i style="height:70%"></i><i style="height:82%"></i><i style="height:56%"></i><i style="height:68%"></i>
+        </div>
+        <p style="font-size:11.5px;color:var(--ink-faint);font-family:var(--font-mono);margin-top:8px">最近 15 分钟 · 每 60s 刷新</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <div class="m-card glass">
+        <h2><span class="live-dot"></span>Redis 基础信息</h2>
+        <div class="desc-list">
+          <div class="desc-item"><small>REDIS VERSION</small><b>7.2.4</b></div>
+          <div class="desc-item"><small>运行时长 (UPTIME)</small><b>32 天</b></div>
+          <div class="desc-item"><small>当前连接数</small><b>142</b></div>
+          <div class="desc-item"><small>内存使用</small><b>426 MB / 2 GB</b></div>
+          <div class="desc-item"><small>持久化模式</small><b>AOF + RDB</b></div>
+          <div class="desc-item"><small>淘汰策略</small><b>allkeys-lru</b></div>
+        </div>
+      </div>
+      <div class="m-card glass">
+        <h2>热点缓存键</h2>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="b-name" style="width:auto;font-size:11.5px">article:detail:1024</span><div class="b-track"><div class="b-fill" style="width:88%"></div></div><span class="b-val">9.2k/s</span></div>
+          <div class="bar-row"><span class="b-name" style="width:auto;font-size:11.5px">tag:hot:list</span><div class="b-track"><div class="b-fill" style="width:52%"></div></div><span class="b-val">4.6k/s</span></div>
+          <div class="bar-row"><span class="b-name" style="width:auto;font-size:11.5px">user:profile:88</span><div class="b-track"><div class="b-fill" style="width:31%"></div></div><span class="b-val">2.1k/s</span></div>
+          <div class="bar-row"><span class="b-name" style="width:auto;font-size:11.5px">featured:weekly</span><div class="b-track"><div class="b-fill" style="width:22%"></div></div><span class="b-val">1.4k/s</span></div>
+        </div>
+        <button class="btn-ghost" style="width:100%;justify-content:center;margin-top:20px">手动清理指定缓存</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== 页脚 ==================== -->
+<footer class="site-foot glass">
+  <a class="logo" data-go="/layout/articleHome">
+    <span class="logo-mark">C</span>
+    <span><b>CodeSpace</b><small>NARRATIVE BLOG</small></span>
+  </a>
+  <div class="foot-links">
+    <a data-go="/layout/articleHome">首页</a>
+    <a data-go="/layout/articles">全部文章</a>
+    <a data-go="/userCenter">创作中心</a>
+    <a data-go="/layout/customerService">AI 助手</a>
+    <a data-go="/layout/message">聊天室</a>
+    <a data-go="/user/userInfoDetaile">个人资料</a>
+  </div>
+  <small>© 2026 CodeSpace · 记录每一次思考 · Glassmorphism Redesign</small>
+</footer>
+
+<script>
+  /* ============ 哈希路由：与真实项目路由一致 ============ */
+  const ROUTES = {
+    '/userLogin': 'p-userLogin',
+    '/layout/articleHome': 'p-articleHome',
+    '/layout/articles': 'p-articles',
+    '/article/1': 'p-article',
+    '/article/2': 'p-article',
+    '/article/3': 'p-article',
+    '/article/4': 'p-article',
+    '/layout/articlePublish': 'p-articlePublish',
+    '/user/userInfoDetaile': 'p-userInfoDetaile',
+    '/userCenter': 'p-userCenter',
+    '/layout/message': 'p-message',
+    '/layout/customerService': 'p-customerService',
+    '/layout/monitor/cache': 'p-cache',
+  }
+  const NAV_PATHS = ['/layout/articleHome', '/layout/articles', '/userCenter', '/layout/customerService', '/layout/message', '/user/userInfoDetaile']
+
+  function render() {
+    const path = location.hash.replace(/^#/, '') || '/layout/articleHome'
+    const key = ROUTES[path] ? path : Object.keys(ROUTES).find((k) => path.startsWith(k)) || '/layout/articleHome'
+    document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'))
+    const target = document.getElementById(ROUTES[key])
+    if (target) target.classList.add('active')
+    // 除首页外全窗口展示，无页面级滚动条
+    document.documentElement.classList.toggle('fit', key !== '/layout/articleHome')
+    document.body.classList.toggle('fit', key !== '/layout/articleHome')
+    // 导航高亮
+    document.querySelectorAll('#mainNav a').forEach((a) => {
+      a.classList.toggle('active', a.dataset.go === key)
+    })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    revealIn(target)
+  }
+
+  function revealIn(scope) {
+    if (!scope) return
+    scope.querySelectorAll('.reveal').forEach((el, i) => {
+      setTimeout(() => el.classList.add('in'), 60 + i * 70)
+    })
+  }
+
+  // 所有 [data-go] 元素统一走路由
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-go]')
+    if (!el) return
+    location.hash = '#/' + el.dataset.go.replace(/^\//, '')
+  })
+
+  /* ============ 登录/注册 Tab ============ */
+  const tabs = document.querySelectorAll('#authTabs button')
+  tabs.forEach((b) => b.addEventListener('click', () => {
+    tabs.forEach((x) => x.classList.remove('active'))
+    b.classList.add('active')
+    const isReg = b.dataset.tab === 'register'
+    document.getElementById('regOnly').style.display = isReg ? 'block' : 'none'
+    document.querySelector('.login-btn').textContent = isReg ? '注 册 ✦' : '登 录 →'
+    document.getElementById('tabSwitch').textContent = isReg ? '返回登录' : '立即注册'
+  }))
+  document.getElementById('tabSwitch').addEventListener('click', () => {
+    ;(document.querySelector('#authTabs button[data-tab="register"]') === document.querySelector('#authTabs button.active')
+      ? document.querySelector('#authTabs button[data-tab="login"]')
+      : document.querySelector('#authTabs button[data-tab="register"]')
+    ).click()
+  })
+
+  /* ============ 选择类 chip 单选 ============ */
+  document.querySelectorAll('.sel-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      chip.parentElement.querySelectorAll('.sel-chip').forEach((c) => c.classList.remove('on'))
+      chip.classList.add('on')
+    })
+  })
+
+  /* ============ 卡片鼠标光晕 ============ */
+  document.addEventListener('pointermove', (e) => {
+    const card = e.target.closest('.article-card')
+    if (!card) return
+    const r = card.getBoundingClientRect()
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`)
+    card.style.setProperty('--my', `${e.clientY - r.top}px`)
+  })
+
+  /* ============ 数据渲染：首页与归档共用文章数据 ============ */
+  const ARTICLES = [
+    { tag: 'VUE.JS', tc: '', badge: ['hot', '热'], title: '玻璃拟态在暗色界面里的四个使用尺度', ex: 'backdrop-filter 不是滤镜堆砌，而是一种光的调度。从模糊半径到饱和度补偿，聊聊玻璃质感在深色主题下的分寸感。', a: '岚', ac: 'linear-gradient(135deg,#59e3ff,#a78bff)', m: ['2.3k', 186, 42], to: '/article/2' },
+    { tag: 'REDIS', tc: 'v', badge: ['new', '新'], title: '给博客加一层缓存监控：从命中率看内容冷热', ex: '文章详情页是最天然的读多写少场景。把 Redis 命中率曲线画进管理后台，一眼看出哪篇内容被反复翻牌。', a: '屿', ac: 'linear-gradient(135deg,#ffc46b,#ff7ad9)', m: ['1.8k', 132, 30], to: '/article/3' },
+    { tag: 'DESIGN', tc: 'm', badge: null, title: '编辑排版思维：把技术长文排出一期杂志的呼吸感', ex: '栏宽、字距、留白节奏——技术写作同样需要版式设计。分享我重构博客排版时用到的编辑思路。', a: '川', ac: 'linear-gradient(135deg,#7dffc4,#59e3ff)', m: ['1.2k', 98, 21], to: '/article/4' },
+    { tag: 'VITE', tc: 'a', badge: null, title: 'Vite 6 工程化实录：从裸配置到可验证的 CI 流水线', ex: 'format → lint → type-check → test → build，一条 verify 命令串起全部质量闸门。', a: '岚', ac: 'linear-gradient(135deg,#a78bff,#ff7ad9)', m: ['964', 87, 18], to: '/article/1' },
+    { tag: 'PINIA', tc: 'v', badge: null, title: '状态管理的少即是多：能用组合式函数就别建 store', ex: '登录态、主题、草稿箱——博客前端真正需要全局状态的地方其实很少。', a: '禾', ac: 'linear-gradient(135deg,#ff7ad9,#a78bff)', m: ['756', 64, 12], to: '/article/4' },
+    { tag: 'AI × BLOG', tc: '', badge: ['new', '新'], title: '把文章库变成可问答的知识体：RAG 的最小实践', ex: '切段、索引、溯源——不引入重型框架，只用三个函数就让 AI 助手能引用你自己的文章回答问题。', a: '屿', ac: 'linear-gradient(135deg,#59e3ff,#7dffc4)', m: ['688', 59, 15], to: '/article/2' },
+    { tag: 'CSS', tc: '', badge: null, title: '容器查询入门：组件终于可以为「所在容器」负责', ex: '媒体查询管页面，容器查询管组件。一条 @container 规则让卡片在任何栏宽里都体面。', a: '川', ac: 'linear-gradient(135deg,#7dffc4,#a78bff)', m: ['512', 41, 9], to: '/article/2' },
+    { tag: '随笔', tc: 'a', badge: null, title: '深夜提交：一个博客的第七次重设计', ex: '从 Bootstrap 到自研设计令牌，每一次重设计都是对自己审美的诚实复盘。', a: '岚', ac: 'linear-gradient(135deg,#ffc46b,#59e3ff)', m: ['433', 38, 7], to: '/article/1' },
+    { tag: 'TYPESCRIPT', tc: 'v', badge: null, title: '类型即文档：让 API 返回值自己解释自己', ex: '用泛型与判别联合把接口返回值建模成可推导向导，编辑器提示就是最好的文档。', a: '屿', ac: 'linear-gradient(135deg,#59e3ff,#ff7ad9)', m: ['396', 33, 6], to: '/article/3' },
+  ]
+  const cardHTML = (it, wide) => `
+    <article class="article-card" data-go="${it.to}">
+      <div class="card-top"><span class="card-tag ${it.tc}">${it.tag}</span>${it.badge ? `<span class="badge ${it.badge[0]}">${it.badge[1]}</span>` : ''}</div>
+      <h3>${it.title}</h3>
+      <p class="excerpt">${it.ex}</p>
+      <div class="card-meta">
+        <span class="mini-avatar" style="background:${it.ac}">${it.a[0]}</span><span>${it.a}</span>
+        <div class="metrics"><span>◈ ${it.m[0]}</span><span>♡ ${it.m[1]}</span><span>☆ ${it.m[2]}</span></div>
+      </div>
+    </article>`
+  document.getElementById('homeArticleList').innerHTML = ARTICLES.slice(0, 4).map((it) => cardHTML(it)).join('')
+  document.getElementById('archiveList').innerHTML = ARTICLES.map((it) => cardHTML(it)).join('')
+
+  /* ============ 启动 ============ */
+  window.addEventListener('hashchange', render)
+  render()
+</script>
+</body>
+</html>

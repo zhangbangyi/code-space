@@ -9,6 +9,7 @@ import com.zby.controller.article.ArticleController;
 import com.zby.controller.article.ArticleLikesController;
 import com.zby.controller.article.CommentController;
 import com.zby.controller.article.ContentBlocksController;
+import com.zby.controller.category.CategoryController;
 import com.zby.controller.user.MessageController;
 import com.zby.controller.user.UserInfoController;
 import com.zby.model.enums.RoleEnum;
@@ -18,6 +19,7 @@ import com.zby.model.pojo.Comment;
 import com.zby.monitor.CacheController;
 import com.zby.security.filter.JwtAuthenticationFilter;
 import com.zby.service.ArticleCollectionService;
+import com.zby.service.CategoryService;
 import com.zby.service.ArticleSecurityService;
 import com.zby.service.ArticleService;
 import com.zby.service.BlogUserDetailsService;
@@ -51,7 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {ArticleController.class, ArticleLikesController.class,
         ArticleCollectionController.class,
-        CommentController.class, ContentBlocksController.class, UserInfoController.class,
+        CommentController.class, ContentBlocksController.class, CategoryController.class, UserInfoController.class,
         MessageController.class, CacheController.class})
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class, ArticleSecurityService.class,
         GlobalExceptionHandler.class})
@@ -59,7 +61,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityBoundaryTests {
     @Configuration(proxyBeanMethods = false)
     @Import({ArticleController.class, ArticleLikesController.class, ArticleCollectionController.class,
-            CommentController.class, ContentBlocksController.class, UserInfoController.class,
+            CommentController.class, ContentBlocksController.class, CategoryController.class, UserInfoController.class,
             MessageController.class, CacheController.class})
     static class TestApplication {
     }
@@ -72,6 +74,8 @@ class SecurityBoundaryTests {
     private BlogUserDetailsService userDetailsService;
     @MockitoBean
     private ArticleService articleService;
+    @MockitoBean
+    private CategoryService categoryService;
     @MockitoBean
     private LikeService likeService;
     @MockitoBean
@@ -112,6 +116,7 @@ class SecurityBoundaryTests {
     void anonymousReadersCanReadArticlesAndComments() throws Exception {
         mvc.perform(get("/article/selectArticle")).andExpect(status().isOk());
         mvc.perform(get("/comment/selectComment").param("id", "10")).andExpect(status().isOk());
+        mvc.perform(get("/category/list")).andExpect(status().isOk());
     }
 
     /**

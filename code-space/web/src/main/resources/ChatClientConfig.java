@@ -1,4 +1,4 @@
-package com.zby.ai.config;
+package com.zby.agent.config;
 
 import jakarta.annotation.Resource;
 import org.springframework.ai.chat.client.ChatClient;

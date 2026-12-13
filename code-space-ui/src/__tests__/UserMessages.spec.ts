@@ -106,7 +106,7 @@ describe('UserMessages（我的消息）', () => {
     store.set(1)
     const wrapper = await mountView()
 
-    const link = wrapper.findAll('button').find((node) => node.text().includes('查看相关文章'))
+    const link = wrapper.findAll('.tl-link').find((node) => node.text().includes('查看相关文章'))
     await link!.trigger('click')
     await flushPromises()
 
@@ -180,7 +180,7 @@ describe('UserMessages（我的消息）', () => {
     store.set(1)
     const wrapper = await mountView()
 
-    const link = wrapper.findAll('button').find((node) => node.text().includes('查看相关文章'))
+    const link = wrapper.findAll('.tl-link').find((node) => node.text().includes('查看相关文章'))
     await link!.trigger('click')
     await flushPromises()
 

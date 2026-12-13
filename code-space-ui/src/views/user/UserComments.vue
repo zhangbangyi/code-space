@@ -1,28 +1,24 @@
 <template>
   <div class="user-comments">
-    <div class="comments-header">
-      <h3>我的评论</h3>
+    <div class="panel-head">
+      <h2>我的评论</h2>
+      <p class="p-sub">你参与过的讨论都在这里，删除后不可恢复。</p>
     </div>
 
     <div class="comments-list">
-      <el-card v-for="(comment, index) in comments" :key="index" class="comment-card">
-        <div class="comment-content">
-          <div class="comment-header">
-            <span class="comment-article">评论文章：{{ comment.articleTitle }}</span>
-            <span class="comment-time">{{ comment.time }}</span>
-          </div>
-          <p class="comment-text">{{ comment.content }}</p>
-          <div class="comment-footer">
-            <div class="comment-stats">
-              <span class="stat-item">
-                <el-icon><ChatLineSquare /></el-icon>
-                {{ comment.replyCount }} 回复
-              </span>
-            </div>
-            <el-button link type="danger" @click="deleteComment(index)"> 删除 </el-button>
-          </div>
+      <div v-for="(comment, index) in comments" :key="index" class="tl-card comment-card">
+        <div class="tl-head">
+          <b class="row-title">评论文章：{{ comment.articleTitle }}</b>
+          <time>{{ comment.time }}</time>
         </div>
-      </el-card>
+        <p class="row-summary">{{ comment.content }}</p>
+        <div class="tl-metrics">
+          <span>💬 {{ comment.replyCount }} 回复</span>
+          <span class="tl-actions">
+            <el-button link type="danger" @click="deleteComment(index)"> 删除 </el-button>
+          </span>
+        </div>
+      </div>
 
       <!-- 空状态 -->
       <el-empty v-if="comments.length === 0" description="暂无评论">
@@ -35,7 +31,6 @@
 <script setup>
 import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ChatLineSquare } from '@element-plus/icons-vue'
 
 const comments = ref([
   {
@@ -82,21 +77,20 @@ const deleteComment = (index) => {
   flex-direction: column;
 }
 
-.comments-header {
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+.panel-head h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
 }
-
-.comments-header h3 {
-  margin: 0;
-  font-size: 20px;
-  color: #333;
-  font-weight: 600;
+.p-sub {
+  margin: 0 0 22px;
+  font-size: 13px;
+  color: var(--ink-faint);
 }
 
 /*
- * 列表自身滚动（配合 UserCenter 锁定的内容区高度），
+ * 列表自身滚动（配合 panel-card 锁定的内容区高度），
  * 让"我的评论"标题始终固定在卡片顶部。
  */
 .comments-list {
@@ -104,57 +98,68 @@ const deleteComment = (index) => {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-.comment-card {
-  margin-bottom: 16px;
-}
-
-.comment-content {
-  padding: 16px;
-}
-
-.comment-header {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.comment-article {
-  font-size: 14px;
-  color: #1890ff;
-  font-weight: 500;
-}
-
-.comment-time {
-  font-size: 12px;
-  color: #999;
-}
-
-.comment-text {
-  margin: 0 0 16px 0;
-  color: #333;
-  line-height: 1.6;
-  font-size: 14px;
-}
-
-.comment-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.comment-stats {
-  display: flex;
+  flex-direction: column;
   gap: 16px;
+  padding-bottom: 4px;
 }
 
-.stat-item {
+.comments-list > * {
+  flex-shrink: 0;
+}
+
+/* ---------- 玻璃行卡（拷自原型 .tl-card） ---------- */
+.tl-card {
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  transition: all 0.3s;
+}
+.tl-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.tl-head {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: #999;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.tl-head b {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+}
+.tl-head time {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+}
+.row-title {
+  color: var(--cyan);
+  overflow-wrap: anywhere;
+}
+.row-summary {
+  font-size: 13px;
+  color: var(--ink-dim);
+  margin: 0 0 10px;
+  line-height: 1.7;
+}
+.tl-metrics {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+.tl-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
 }
 
 :deep(.el-empty) {

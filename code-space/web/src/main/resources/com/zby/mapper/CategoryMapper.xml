@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zby.mapper.CategoryMapper">
+    <select id="selectAllCategories" resultType="com.zby.vo.CategoryVo">
+        select c.id,
+               c.name,
+               c.description,
+               count(a.id) as article_count
+        from category c
+                 left join article a
+                           on a.category_id = c.id
+                               and a.deleted = 0
+                               and a.status = 1
+        where c.deleted = 0
+        group by c.id, c.name, c.description
+        order by c.name asc, c.id asc
+    </select>
+</mapper>

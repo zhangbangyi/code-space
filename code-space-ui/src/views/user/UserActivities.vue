@@ -1,7 +1,8 @@
 <template>
   <div class="user-activities">
-    <div class="activities-header">
-      <h3>我的动态</h3>
+    <div class="panel-head">
+      <h2>我的动态</h2>
+      <p class="p-sub">最近发布与互动的时间线，点击卡片可进入文章详情。</p>
     </div>
 
     <!-- 加载状态 -->
@@ -9,42 +10,30 @@
       <el-skeleton :rows="5" animated />
     </div>
 
-    <!-- 活动列表 -->
-    <div v-else class="activities-list">
-      <el-timeline>
-        <el-timeline-item
-          v-for="activity in activities"
-          :key="activity.id"
-          :timestamp="formatDate(activity.createdAt)"
-          placement="top"
-        >
-          <el-card class="activity-card" @click="viewArticle(activity.id)">
-            <h4>{{ activity.title }}</h4>
-            <p>{{ activity.summary }}</p>
-            <div class="activity-meta">
-              <el-tag size="small" :type="getStatusType(activity.status)">
-                {{ activity.status }}
-              </el-tag>
-              <span class="view-count">
-                <el-icon><View /></el-icon>
-                {{ activity.viewCount || 0 }}
-              </span>
-              <span class="view-count">
-                <el-icon><StarFilled /></el-icon>
-                {{ activity.likeCount || 0 }}
-              </span>
-              <span class="view-count">
-                <el-icon><Collection /></el-icon>
-                {{ activity.collectCount || 0 }}
-              </span>
+    <!-- 活动时间线 -->
+    <div v-else class="timeline-scroll">
+      <div v-if="activities.length" class="timeline">
+        <div v-for="activity in activities" :key="activity.id" class="tl-item">
+          <div class="tl-card" @click="viewArticle(activity.id)">
+            <div class="tl-head">
+              <span class="badge" :class="badgeClass(activity.status)">{{ activity.status }}</span>
+              <b>{{ activity.title }}</b>
+              <time>{{ formatDate(activity.createdAt) }}</time>
             </div>
-          </el-card>
-        </el-timeline-item>
-      </el-timeline>
+            <p>{{ activity.summary || '（未填写摘要）' }}</p>
+            <div class="tl-metrics">
+              <span>◈ {{ activity.viewCount || 0 }} 阅读</span>
+              <span>♡ {{ activity.likeCount || 0 }}</span>
+              <span>☆ {{ activity.collectCount || 0 }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- 空状态 -->
-      <el-empty v-if="activities.length === 0" description="暂无动态">
+      <el-empty v-else description="暂无动态">
         <p>您还没有任何动态，开始发布文章吧！</p>
+        <el-button type="primary" @click="router.push('/layout/articlePublish')">去发布文章</el-button>
       </el-empty>
     </div>
   </div>
@@ -54,7 +43,6 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Collection, StarFilled, View } from '@element-plus/icons-vue'
 import { getPersonalArticles } from '@/api/article'
 
 const router = useRouter()
@@ -84,23 +72,30 @@ const viewArticle = (articleId) => {
   router.push(`/article/${articleId}`)
 }
 
-// 格式化日期
+// 时间线右侧的短日期：当天显示"今天 HH:mm"，其余显示 MM-DD
 const formatDate = (dateString) => {
   if (!dateString) return ''
-  return dateString.replace(/\.\d+$/, '') // 移除毫秒部分
+  const date = new Date(dateString)
+  if (Number.isNaN(date.getTime())) return String(dateString).replace(/\.\d+$/, '')
+  const now = new Date()
+  if (date.toDateString() === now.toDateString()) {
+    const hm = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+    return `今天 ${hm}`
+  }
+  return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }).replace('/', '-')
 }
 
-// 获取状态标签类型
-const getStatusType = (status) => {
+// 状态徽标（对应原型 .badge.ok / .badge.draft / .badge.del）
+const badgeClass = (status) => {
   switch (status) {
     case '已发布':
-      return 'success'
+      return 'ok'
     case '草稿':
-      return 'warning'
+      return 'draft'
     case '已删除':
-      return 'danger'
+      return 'del'
     default:
-      return 'info'
+      return 'plain'
   }
 }
 
@@ -116,76 +111,133 @@ onMounted(() => {
   flex-direction: column;
 }
 
-.activities-header {
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+.panel-head h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
 }
-
-.activities-header h3 {
-  margin: 0;
-  font-size: 20px;
-  color: #333;
-  font-weight: 600;
+.p-sub {
+  margin: 0 0 26px;
+  font-size: 13px;
+  color: var(--ink-faint);
 }
 
 .loading-container {
   flex: 1;
 }
 
+.badge {
+  font-size: 11px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-weight: 600;
+  flex: none;
+}
+.badge.ok {
+  background: rgba(125, 255, 196, 0.14);
+  color: var(--mint);
+  border: 1px solid rgba(125, 255, 196, 0.3);
+}
+.badge.draft {
+  background: rgba(255, 196, 107, 0.14);
+  color: var(--amber);
+  border: 1px solid rgba(255, 196, 107, 0.3);
+}
+.badge.del {
+  background: rgba(255, 138, 138, 0.12);
+  color: var(--danger, #ff8a8a);
+  border: 1px solid rgba(255, 138, 138, 0.35);
+}
+.badge.plain {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-dim);
+  border: 1px solid var(--glass-border);
+}
+
 /*
- * 列表自身滚动（配合 UserCenter 锁定的内容区高度），
+ * 时间线自身滚动（配合 panel-card 锁定的内容区高度），
  * 让"我的动态"标题始终固定在卡片顶部。
  */
-.activities-list {
+.timeline-scroll {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 10px;
   padding-bottom: 4px;
 }
 
-.activity-card {
-  margin-bottom: 16px;
+/* ---------- 时间线（拷自原型 .timeline / .tl-*） ---------- */
+.timeline {
+  position: relative;
+  padding-left: 30px;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 1.5px;
+  background: linear-gradient(180deg, var(--cyan), var(--violet), transparent);
+}
+.tl-item {
+  position: relative;
+  padding: 0 0 24px;
+}
+.tl-item::before {
+  content: '';
+  position: absolute;
+  left: -27px;
+  top: 10px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg-deep);
+  border: 2.5px solid var(--cyan);
+  box-shadow: 0 0 10px rgba(89, 227, 255, 0.6);
+}
+.tl-card {
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.3s;
 }
-
-.activity-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
+.tl-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(255, 255, 255, 0.22);
 }
-
-.activity-card h4 {
-  margin: 0 0 8px 0;
-  font-size: 16px;
-  color: #333;
-}
-
-.activity-card p {
-  margin: 0 0 12px 0;
-  color: #666;
-  font-size: 14px;
-}
-
-.activity-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.view-count {
+.tl-head {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: #999;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
 }
-
-:deep(.el-timeline-item__timestamp) {
-  color: #999;
-  font-size: 12px;
+.tl-head b {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+}
+.tl-head time {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+}
+.tl-card p {
+  font-size: 13px;
+  color: var(--ink-dim);
+  margin: 0 0 10px;
+  line-height: 1.7;
+}
+.tl-metrics {
+  display: flex;
+  gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-faint);
 }
 
 :deep(.el-empty) {

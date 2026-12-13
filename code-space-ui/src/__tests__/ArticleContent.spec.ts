@@ -121,7 +121,7 @@ describe('ArticleContent', () => {
     const wrapper = mount(ArticleContent, { global: { stubs } })
     await flushPromises()
 
-    const metrics = wrapper.find('.engagement-metrics').text()
+    const metrics = wrapper.find('.byline-metrics').text()
     expect(metrics).toContain('36')
     expect(metrics).toContain('5')
     expect(metrics).toContain('2')
@@ -137,12 +137,13 @@ describe('ArticleContent', () => {
     const wrapper = mount(ArticleContent, { global: { stubs } })
     await flushPromises()
 
-    await wrapper.findAll('.action-button')[1].trigger('click')
+    const collectButton = wrapper.findAll('.interact-bar .btn-ghost')[1]
+    await collectButton.trigger('click')
     await flushPromises()
 
     expect(toggleCollect).toHaveBeenCalledWith(1)
-    expect(wrapper.find('.engagement-metrics').text()).toContain('3')
-    expect(wrapper.findAll('.action-button')[1].classes()).toContain('active')
+    expect(wrapper.find('.byline-metrics').text()).toContain('3')
+    expect(wrapper.findAll('.interact-bar .btn-ghost')[1].classes()).toContain('marked')
     wrapper.unmount()
   })
 
@@ -154,7 +155,7 @@ describe('ArticleContent', () => {
     const wrapper = mount(ArticleContent, { global: { stubs } })
     await flushPromises()
 
-    await wrapper.findAll('.action-button')[1].trigger('click')
+    await wrapper.findAll('.interact-bar .btn-ghost')[1].trigger('click')
     await flushPromises()
 
     expect(toggleCollect).not.toHaveBeenCalled()

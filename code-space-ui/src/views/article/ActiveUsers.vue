@@ -29,7 +29,7 @@ const activeUsers = [
 
 .card-title {
   font-weight: bold;
-  color: #333;
+  color: var(--ink);
 }
 
 .user-item {
@@ -42,11 +42,11 @@ const activeUsers = [
 
 .user-name {
   font-weight: 500;
-  color: #333;
+  color: var(--ink);
 }
 
 .user-role {
   font-size: 12px;
-  color: #666;
+  color: var(--ink-dim);
 }
 </style>

@@ -1,21 +1,21 @@
 <template>
   <div class="user-articles">
-    <div class="articles-header">
-      <div class="header-title">
-        <h3>我的文章</h3>
-        <p class="header-summary">共 {{ articles.length }} 篇 · 已发布 {{ publishedCount }} · 草稿 {{ draftCount }}</p>
-      </div>
+    <div class="panel-head">
+      <h2>我的文章</h2>
+      <p class="p-sub">共 {{ articles.length }} 篇 · 已发布 {{ publishedCount }} · 草稿 {{ draftCount }}</p>
+    </div>
+
+    <div class="panel-toolbar">
+      <el-radio-group v-model="statusFilter" size="small" class="status-filter">
+        <el-radio-button value="all">全部 ({{ articles.length }})</el-radio-button>
+        <el-radio-button value="published">已发布 ({{ publishedCount }})</el-radio-button>
+        <el-radio-button value="draft">草稿 ({{ draftCount }})</el-radio-button>
+      </el-radio-group>
       <el-button type="primary" size="small" @click="goToPublish">
         <el-icon><Plus /></el-icon>
         写新文章
       </el-button>
     </div>
-
-    <el-radio-group v-model="statusFilter" size="small" class="status-filter">
-      <el-radio-button value="all">全部 ({{ articles.length }})</el-radio-button>
-      <el-radio-button value="published">已发布 ({{ publishedCount }})</el-radio-button>
-      <el-radio-button value="draft">草稿 ({{ draftCount }})</el-radio-button>
-    </el-radio-group>
 
     <!-- 只有首次加载才用骨架屏：切换筛选是本地过滤，再闪骨架会让页面塌一下 -->
     <div v-if="initialLoading" class="loading-container">
@@ -24,42 +24,28 @@
 
     <template v-else>
       <div v-if="visibleArticles.length" class="articles-list">
-        <el-card v-for="article in visibleArticles" :key="article.id" class="article-card">
-          <template #header>
-            <div class="article-header">
-              <h4 class="article-title" @click="viewArticle(article.id)">{{ article.title || '未命名文章' }}</h4>
-              <div class="article-actions">
-                <el-tag size="small" :type="statusTagType(article.status)">{{ article.status || '未知' }}</el-tag>
-
-                <el-button v-if="isDraft(article)" link type="primary" size="small" @click="publish(article)">
-                  发布
-                </el-button>
-                <el-button v-if="isPublished(article)" link size="small" @click="unpublish(article)">
-                  撤回发布
-                </el-button>
-                <el-button link type="danger" size="small" @click="remove(article)">删除</el-button>
-              </div>
-            </div>
-          </template>
-
-          <div class="article-content" @click="viewArticle(article.id)">
-            <p class="article-summary">{{ article.summary || '（未填写摘要）' }}</p>
-            <div class="article-meta">
-              <span class="meta-item"
-                ><el-icon><Calendar /></el-icon>{{ formatDate(article.updatedAt) }}</span
-              >
-              <span class="meta-item"
-                ><el-icon><View /></el-icon>{{ article.viewCount || 0 }}</span
-              >
-              <span v-if="article.likeCount" class="meta-item">
-                <el-icon><Star /></el-icon>{{ article.likeCount }}
-              </span>
-              <span class="meta-item">
-                <el-icon><Collection /></el-icon>{{ article.collectCount || 0 }}
-              </span>
-            </div>
+        <div v-for="article in visibleArticles" :key="article.id" class="tl-card article-card">
+          <div class="tl-head">
+            <span class="badge" :class="badgeClass(article.status)">{{ article.status || '未知' }}</span>
+            <b class="article-title" @click="viewArticle(article.id)">{{ article.title || '未命名文章' }}</b>
+            <time>{{ formatDate(article.updatedAt) }}</time>
           </div>
-        </el-card>
+          <p class="article-summary" @click="viewArticle(article.id)">{{ article.summary || '（未填写摘要）' }}</p>
+          <div class="tl-metrics">
+            <span>◈ {{ article.viewCount || 0 }} 阅读</span>
+            <span v-if="article.likeCount">♡ {{ article.likeCount }}</span>
+            <span>☆ {{ article.collectCount || 0 }}</span>
+            <span class="tl-actions">
+              <el-button v-if="isDraft(article)" link type="primary" size="small" @click="publish(article)">
+                发布
+              </el-button>
+              <el-button v-if="isPublished(article)" link size="small" @click="unpublish(article)">
+                撤回发布
+              </el-button>
+              <el-button link type="danger" size="small" @click="remove(article)">删除</el-button>
+            </span>
+          </div>
+        </div>
       </div>
 
       <el-empty v-else :description="emptyDescription">
@@ -74,7 +60,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Calendar, Collection, Plus, Star, View } from '@element-plus/icons-vue'
+import { Plus } from '@element-plus/icons-vue'
 import {
   getAllPersonalArticles,
   deleteArticles,
@@ -82,7 +68,7 @@ import {
   type Article,
   type ArticleStatusInput,
 } from '@/api/article'
-import { filterByStatus, isDraft, isPublished, statusTagType, type ArticleStatusFilter } from '@/utils/articleFilter'
+import { filterByStatus, isDraft, isPublished, type ArticleStatusFilter } from '@/utils/articleFilter'
 
 const router = useRouter()
 const articles = ref<Article[]>([])
@@ -123,6 +109,21 @@ const STATUS_LABEL: Record<ArticleStatusInput, Article['status']> = {
   2: '已删除',
   3: '未审核',
   4: '已审核',
+}
+
+/** 状态徽标（对应原型 .badge.ok / .badge.draft / .badge.del） */
+const badgeClass = (status?: string) => {
+  switch (status) {
+    case '已发布':
+    case '已审核':
+      return 'ok'
+    case '草稿':
+      return 'draft'
+    case '已删除':
+      return 'del'
+    default:
+      return 'plain'
+  }
 }
 
 /** 更新状态并就地刷新该条，避免整页重新加载 */
@@ -205,29 +206,24 @@ onMounted(fetchArticles)
   flex-direction: column;
 }
 
-.articles-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
+.panel-head h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
 }
-
-.header-title h3 {
-  margin: 0;
-  font: 600 20px var(--font-display);
-  color: var(--ink);
-}
-
-.header-summary {
-  margin: 6px 0 0;
-  color: var(--muted);
+.p-sub {
+  margin: 0 0 18px;
   font-size: 13px;
+  color: var(--ink-faint);
 }
 
-.status-filter {
+.panel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 18px;
 }
 
@@ -235,8 +231,36 @@ onMounted(fetchArticles)
   flex: 1;
 }
 
+.badge {
+  font-size: 11px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-weight: 600;
+  flex: none;
+}
+.badge.ok {
+  background: rgba(125, 255, 196, 0.14);
+  color: var(--mint);
+  border: 1px solid rgba(125, 255, 196, 0.3);
+}
+.badge.draft {
+  background: rgba(255, 196, 107, 0.14);
+  color: var(--amber);
+  border: 1px solid rgba(255, 196, 107, 0.3);
+}
+.badge.del {
+  background: rgba(255, 138, 138, 0.12);
+  color: var(--danger, #ff8a8a);
+  border: 1px solid rgba(255, 138, 138, 0.35);
+}
+.badge.plain {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-dim);
+  border: 1px solid var(--glass-border);
+}
+
 /*
- * 列表自身滚动（配合 UserCenter 锁定的内容区高度），
+ * 列表自身滚动（配合 panel-card 锁定的内容区高度），
  * 让"我的文章"标题与筛选按钮始终固定在卡片顶部。
  */
 .articles-list {
@@ -260,83 +284,77 @@ onMounted(fetchArticles)
   flex-shrink: 0;
 }
 
-.article-card {
-  transition: box-shadow 0.25s ease;
+/* ---------- 玻璃行卡（拷自原型 .tl-card） ---------- */
+.tl-card {
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  transition: all 0.3s;
 }
-
-.article-card:hover {
-  box-shadow: var(--shadow-float);
+.tl-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(255, 255, 255, 0.22);
 }
-
-.article-header {
+.tl-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
 }
-
+.tl-head b {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+}
+.tl-head time {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+}
 .article-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
-
 .article-title:hover {
-  color: var(--brand);
+  color: var(--cyan);
 }
-
-.article-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.article-content {
+.article-summary {
+  font-size: 13px;
+  color: var(--ink-dim);
+  margin: 0 0 10px;
+  line-height: 1.7;
   cursor: pointer;
 }
-
-.article-summary {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.article-meta {
-  display: flex;
-  gap: 16px;
-}
-
-.meta-item {
+.tl-metrics {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
+  gap: 16px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+.tl-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
 }
 
 :deep(.el-empty) {
   padding: 40px 0;
 }
 
-:deep(.el-card__header) {
-  padding: 12px 20px;
-}
-
-:deep(.el-card__body) {
-  padding: 16px 20px;
-}
-
 @media (max-width: 640px) {
-  .articles-header {
-    flex-direction: column;
+  .tl-head time {
+    margin-left: 0;
+    width: 100%;
   }
-  .article-header {
-    align-items: flex-start;
-    flex-direction: column;
+  .tl-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
   }
 }
 </style>

@@ -1,8 +1,8 @@
 <template>
   <div class="user-messages">
-    <div class="messages-header">
-      <h3>我的消息</h3>
-      <div class="messages-tools">
+    <div class="panel-head">
+      <h2>我的消息</h2>
+      <div class="panel-toolbar">
         <span v-if="!loading && !errorMessage" class="messages-count">
           共 {{ messages.length }} 条<template v-if="unreadCount">，{{ unreadCount }} 条未读</template>
         </span>
@@ -24,43 +24,40 @@
       </div>
 
       <template v-else-if="messages.length > 0">
-        <el-card
+        <div
           v-for="message in messages"
           :key="message.id"
-          class="message-card"
+          class="tl-card message-card"
           :class="{ unread: !message.isRead }"
         >
-          <div class="message-content">
-            <div class="message-header">
-              <div class="message-title">
-                <el-badge is-dot :hidden="message.isRead" class="message-badge">
-                  <h4>{{ message.title }}</h4>
-                </el-badge>
-                <el-tag size="small" :type="message.type === '系统' ? 'info' : 'primary'">{{ message.type }}</el-tag>
-              </div>
-              <div class="message-actions">
-                <span class="message-time">{{ formatTime(message.createdAt) }}</span>
-                <el-dropdown @command="(command) => handleCommand(command, message)">
-                  <el-button link>
-                    <el-icon><More /></el-icon>
-                  </el-button>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item :command="{ action: 'mark' }">
-                        {{ message.isRead ? '标记为未读' : '标记为已读' }}
-                      </el-dropdown-item>
-                      <el-dropdown-item :command="{ action: 'delete' }" divided> 删除 </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
-              </div>
-            </div>
-            <p class="message-text">{{ message.content }}</p>
-            <div v-if="message.articleId" class="message-footer">
-              <el-button link type="primary" @click="viewArticle(message)"> 查看相关文章 </el-button>
-            </div>
+          <div class="tl-head">
+            <span class="badge" :class="message.type === '系统' ? 'sys' : 'new'">{{ message.type }}</span>
+            <b class="row-title">
+              {{ message.title }}
+              <i v-if="!message.isRead" class="unread-dot" title="未读"></i>
+            </b>
+            <time>{{ formatTime(message.createdAt) }}</time>
           </div>
-        </el-card>
+          <p class="row-summary">{{ message.content }}</p>
+          <div class="tl-metrics">
+            <span v-if="message.articleId" class="tl-link" @click="viewArticle(message)">查看相关文章 →</span>
+            <span class="tl-actions">
+              <el-dropdown @command="(command) => handleCommand(command, message)">
+                <el-button link>
+                  <el-icon><More /></el-icon>
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item :command="{ action: 'mark' }">
+                      {{ message.isRead ? '标记为未读' : '标记为已读' }}
+                    </el-dropdown-item>
+                    <el-dropdown-item :command="{ action: 'delete' }" divided> 删除 </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </span>
+          </div>
+        </div>
       </template>
 
       <!-- 空状态 -->
@@ -221,31 +218,46 @@ onMounted(load)
   flex-direction: column;
 }
 
-.messages-header {
+.panel-head {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  gap: 12px;
+  flex-wrap: wrap;
 }
-
-.messages-header h3 {
-  margin: 0;
-  font-size: 20px;
-  color: #333;
-  font-weight: 600;
+.panel-head h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
 }
-
-.messages-tools {
+.panel-toolbar {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 22px;
 }
-
 .messages-count {
   font-size: 12px;
-  color: #999;
+  color: var(--ink-faint);
+}
+
+.badge {
+  font-size: 11px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-weight: 600;
+  flex: none;
+}
+.badge.new {
+  background: rgba(125, 255, 196, 0.14);
+  color: var(--mint);
+  border: 1px solid rgba(125, 255, 196, 0.3);
+}
+.badge.sys {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-dim);
+  border: 1px solid var(--glass-border);
 }
 
 .loading-list {
@@ -255,29 +267,35 @@ onMounted(load)
 }
 
 .state-card {
-  padding: 32px 20px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 40px 24px;
+  border: 1px dashed rgba(255, 138, 138, 0.35);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
   text-align: center;
-  color: #909399;
 }
 
 .state-card .el-icon {
   font-size: 28px;
-  color: #e6a23c;
+  color: var(--amber);
 }
 
 .state-card h4 {
-  margin: 10px 0 6px;
+  margin: 0;
   font-size: 16px;
-  color: #606266;
+  color: var(--ink);
 }
 
 .state-card p {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 13px;
+  color: var(--ink-faint);
 }
 
 /*
- * 列表自身滚动（配合 UserCenter 锁定的内容区高度），
+ * 列表自身滚动（配合 panel-card 锁定的内容区高度），
  * 让"我的消息"标题与"清空所有"按钮始终固定在卡片顶部。
  */
 .messages-list {
@@ -285,69 +303,87 @@ onMounted(load)
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-.message-card {
-  margin-bottom: 16px;
-  transition: all 0.3s ease;
-}
-
-.message-card:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.message-card.unread {
-  border-left: 4px solid #1890ff;
-}
-
-.message-content {
-  padding: 16px;
-}
-
-.message-header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 12px;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 4px;
 }
 
-.message-title {
+.messages-list > * {
+  flex-shrink: 0;
+}
+
+/* ---------- 玻璃行卡（拷自原型 .tl-card） ---------- */
+.tl-card {
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  transition: all 0.3s;
+}
+.tl-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.tl-card.unread {
+  background: rgba(89, 227, 255, 0.06);
+  border-color: rgba(89, 227, 255, 0.32);
+}
+.tl-head {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
 }
-
-.message-title h4 {
-  margin: 0;
-  font-size: 16px;
-  color: #333;
-  font-weight: 500;
+.tl-head b {
+  font-family: var(--font-display);
+  font-size: 15.5px;
 }
-
-.message-actions {
+.tl-head time {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+}
+.row-title {
+  overflow-wrap: anywhere;
+}
+.unread-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgba(89, 227, 255, 0.8);
+  vertical-align: 2px;
+}
+.row-summary {
+  font-size: 13px;
+  color: var(--ink-dim);
+  margin: 0 0 10px;
+  line-height: 1.7;
+}
+.tl-metrics {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-faint);
 }
-
-.message-time {
-  font-size: 12px;
-  color: #999;
+.tl-link {
+  color: var(--cyan);
+  cursor: pointer;
 }
-
-.message-text {
-  margin: 0 0 16px 0;
-  color: #666;
-  line-height: 1.6;
-  font-size: 14px;
+.tl-link:hover {
+  color: var(--ink);
 }
-
-.message-footer {
-  text-align: right;
-}
-
-.message-badge :deep(.el-badge__content) {
-  top: 5px;
+.tl-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
 }
 
 :deep(.el-empty) {

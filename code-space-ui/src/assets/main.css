@@ -1,99 +1,146 @@
+/* ============================================================
+   CodeSpace · 暗色极光玻璃主题（对齐 codespace-glass-site.html）
+   变量名与旧版保持一致，各页面无需改动即自动换肤；
+   新增原型令牌（cyan/violet/magenta/amber/mint）供局部取色。
+   ============================================================ */
 :root {
-  /* ---------- 色板：人民币 50 元纸币 ----------
-     主色取票面的橄榄绿（brand-500/600），中性色保留"宣纸米白"暖阶，
-     金色只做点缀。数值与 `--cs-*` 设计稿一一对应，改色只动这里。 */
-  --brand-50: #f0f4e8;
-  --brand-100: #dbe8c7;
-  --brand-200: #bcd49b;
-  --brand-300: #9ebf70;
-  --brand-400: #7da34e;
-  --brand-500: #5c7f36;
-  --brand-600: #4a662c;
-  --brand-700: #3a5023;
-  --brand-800: #2d401c;
-  --brand-900: #223216;
+  /* ---------- 原型基础令牌 ---------- */
+  --bg-deep: #0b0d1c;
+  --ink: #eef0ff;
+  --ink-dim: rgba(238, 240, 255, 0.62);
+  --ink-faint: rgba(238, 240, 255, 0.38);
+  --cyan: #59e3ff;
+  --violet: #a78bff;
+  --magenta: #ff7ad9;
+  --amber: #ffc46b;
+  --mint: #7dffc4;
+  --danger: #ff8a8a;
+  --blur: 22px;
+  --font-latin: 'Fraunces', Georgia, serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
 
-  --warm-100: #f2f0e6;
-  --warm-200: #e8e5d6;
-  --warm-300: #d9d5c1;
-  --warm-500: #a8a288;
-  --warm-700: #706b58;
+  /* ---------- 旧变量重映射（值变、名不变） ---------- */
+  --muted: var(--ink-dim);
+  /* 旧绿色阶 → 新极光色阶：老组件按"深色文字+浅底/浅色文字+深底"使用，
+     这里按暗色主题重新定义各档语义，保证既有页面直接成立 */
+  --brand-50: rgba(89, 227, 255, 0.1);
+  --brand-100: rgba(89, 227, 255, 0.16);
+  --brand-200: rgba(89, 227, 255, 0.24);
+  --brand-300: rgba(89, 227, 255, 0.38);
+  --brand-400: var(--cyan);
+  --brand-500: var(--cyan);
+  --brand-600: var(--violet);
+  --brand-700: #9beaff;
+  --brand-800: var(--ink);
+  --brand-900: var(--ink);
+  --warm-100: rgba(255, 255, 255, 0.06);
+  --warm-200: rgba(255, 255, 255, 0.1);
+  --warm-300: rgba(255, 255, 255, 0.14);
+  --warm-500: var(--ink-faint);
+  --warm-700: var(--ink-dim);
+  --paper: var(--bg-deep);
+  --surface: rgba(255, 255, 255, 0.045);
+  --soft: rgba(255, 255, 255, 0.05);
+  --line: rgba(255, 255, 255, 0.13);
+  --brand: var(--cyan);
+  --brand-dark: #9beaff;
+  --brand-soft: rgba(89, 227, 255, 0.12);
+  --brand-pale: rgba(89, 227, 255, 0.2);
+  --brand-deep-ink: var(--ink);
+  --brand-ring: rgba(89, 227, 255, 0.16);
+  --brand-tint: rgba(89, 227, 255, 0.1);
+  --brand-tint-strong: rgba(89, 227, 255, 0.18);
+  --brand-glow: rgba(89, 227, 255, 0.4);
+  --brand-wash: rgba(167, 139, 255, 0.3);
+  --gold: var(--amber);
+  --gold-light: #ffd9a0;
+  --navy: #1a1e3c;
+  --shadow: 0 18px 50px rgba(4, 6, 20, 0.45);
+  --shadow-static: 0 10px 30px rgba(4, 6, 20, 0.35);
+  --shadow-float: 0 18px 50px rgba(4, 6, 20, 0.45);
+  --shadow-overlay: 0 26px 70px rgba(4, 6, 20, 0.6);
+  /* 原型命名别名：shadow-glass = 卡片阴影、shadow-lift = 悬浮抬升 */
+  --shadow-glass: 0 18px 50px rgba(4, 6, 20, 0.45);
+  --shadow-lift: 0 26px 70px rgba(4, 6, 20, 0.6);
+  --header-h: 76px;
+  --header-offset: 88px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
+  --font-body: 'Noto Sans SC', Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
 
-  --ink: #1a2618;
-  --muted: #6f6a58;
-  --paper: #f9f8f2;
-  --surface: #ffffff;
-  --soft: var(--warm-100);
-  --line: var(--warm-300);
-  --navy: var(--brand-800);
-  --gold: #b8963f;
-  --gold-light: #e3c98a;
-  --brand: var(--brand-500);
-  --brand-dark: var(--brand-600);
-  --brand-soft: var(--brand-50);
-  --brand-pale: var(--brand-100);
-  --brand-deep-ink: var(--brand-700);
-  --brand-ring: rgba(92, 127, 54, 0.14);
-  /* 浅底上的绿色薄涂：作者标签、hover 态用，避免各页面各写一套 rgba */
-  --brand-tint: rgba(92, 127, 54, 0.1);
-  --brand-tint-strong: rgba(92, 127, 54, 0.18);
-  --brand-glow: rgba(92, 127, 54, 0.45);
-  --brand-wash: rgba(158, 191, 112, 0.34);
-  --shadow: 0 1px 2px rgba(26, 38, 24, 0.06), 0 8px 24px -16px rgba(26, 38, 24, 0.22);
-  --shadow-static: 0 1px 2px rgba(26, 38, 24, 0.04), 0 1px 1px rgba(26, 38, 24, 0.03);
-  --shadow-float: 0 12px 32px -12px rgba(26, 38, 24, 0.16);
-  --shadow-overlay: 0 24px 60px -20px rgba(26, 38, 24, 0.28);
-  --header-h: 72px;
-  --header-offset: 84px;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 16px;
-  --font-display: 'Source Han Serif SC', 'Noto Serif SC', 'Songti SC', Georgia, serif;
-  --font-body: Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  /* ---------- 玻璃层级 ---------- */
+  --glass: rgba(255, 255, 255, 0.055); /* 卡片 */
+  --glass-strong: rgba(255, 255, 255, 0.07); /* 导航胶囊、悬浮 */
+  --glass-soft: rgba(255, 255, 255, 0.05); /* 侧栏、次要表面 */
+  --glass-border: rgba(255, 255, 255, 0.13);
+  --glass-edge: rgba(255, 255, 255, 0.09);
+  --glass-blur: 22px;
+  --glass-saturate: 160%;
+  --glass-shadow: 0 18px 50px rgba(4, 6, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
-  /* ---------- 玻璃主题 ----------
-     玻璃要"成像"，背后必须有可模糊的内容：由 .ambient 提供大面积低饱和氛围光。
-     透明度 / 模糊半径按层级分档，避免各组件各写一套。 */
-  --glass-strong: rgba(255, 255, 255, 0.76); /* 导航、工具栏 */
-  --glass-soft: rgba(255, 255, 255, 0.62); /* 侧栏、悬浮卡 */
-  --glass-border: rgba(255, 255, 255, 0.68);
-  --glass-edge: rgba(26, 38, 24, 0.07);
-  --glass-blur: 18px;
-  --glass-saturate: 168%;
-  --glass-shadow: 0 1px 2px rgba(26, 38, 24, 0.05), 0 18px 44px -26px rgba(26, 38, 24, 0.3);
+  /* ---------- 极光氛围光 ---------- */
+  --aura-cyan: rgba(89, 227, 255, 0.5);
+  --aura-violet: rgba(167, 139, 255, 0.55);
+  --aura-magenta: rgba(255, 122, 217, 0.4);
+  --aura-amber: rgba(255, 196, 107, 0.3);
 
-  /* ---------- 氛围光 ----------
-     与宣纸米白 + 票面绿 + 纸币金同族，避免引入第三套配色 */
-  --aura-brand: rgba(92, 127, 54, 0.26);
-  --aura-sage: rgba(158, 191, 112, 0.24);
-  --aura-gold: rgba(184, 150, 63, 0.22);
-  --aura-deep: rgba(45, 64, 28, 0.16);
-
-  /* Element Plus 的 light-N = 主色与白色按 N*10% 混合，dark-2 = 主色压暗 20%。
-     这里按同比例算出绿色档位，避免 hover/active 态发灰。 */
+  /* ---------- Element Plus 暗色适配 ---------- */
+  --el-bg-color: #141731;
+  --el-bg-color-page: var(--bg-deep);
+  --el-bg-color-overlay: #1a1e3c;
+  --el-fill-color: rgba(255, 255, 255, 0.08);
+  --el-fill-color-light: rgba(255, 255, 255, 0.09);
+  --el-fill-color-lighter: rgba(255, 255, 255, 0.06);
+  --el-fill-color-extra-light: rgba(255, 255, 255, 0.04);
+  --el-fill-color-blank: rgba(255, 255, 255, 0.055);
+  --el-fill-color-dark: rgba(255, 255, 255, 0.12);
+  --el-fill-color-darker: rgba(255, 255, 255, 0.16);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink-dim);
+  --el-text-color-secondary: var(--ink-faint);
+  --el-text-color-placeholder: var(--ink-faint);
+  --el-text-color-disabled: rgba(238, 240, 255, 0.25);
+  --el-border-color: rgba(255, 255, 255, 0.16);
+  --el-border-color-light: rgba(255, 255, 255, 0.12);
+  --el-border-color-lighter: rgba(255, 255, 255, 0.1);
+  --el-border-color-extra-light: rgba(255, 255, 255, 0.08);
+  --el-border-color-dark: rgba(255, 255, 255, 0.2);
+  --el-border-color-darker: rgba(255, 255, 255, 0.26);
+  --el-mask-color: rgba(11, 13, 28, 0.72);
   --el-color-primary: var(--brand);
-  --el-color-primary-light-3: #8da572;
-  --el-color-primary-light-5: #aebf9a;
-  --el-color-primary-light-7: #ced9c3;
-  --el-color-primary-light-8: #dfe7d6;
-  --el-color-primary-light-9: var(--brand-soft);
-  --el-color-primary-dark-2: var(--brand-dark);
+  --el-color-primary-light-3: #7fe9ff;
+  --el-color-primary-light-5: #9beeff;
+  --el-color-primary-light-7: #bdf4ff;
+  --el-color-primary-light-8: #cdf8ff;
+  --el-color-primary-light-9: rgba(89, 227, 255, 0.12);
+  --el-color-primary-dark-2: #2fc4e6;
+  --el-color-error: var(--danger);
+  --el-color-success: var(--mint);
+  --el-color-warning: var(--amber);
+  --el-box-shadow: var(--shadow);
+  --el-box-shadow-light: 0 12px 36px rgba(4, 6, 20, 0.5);
 }
 
 * {
   box-sizing: border-box;
 }
 html {
-  background: var(--paper);
+  background: var(--bg-deep);
 }
 body {
   margin: 0;
   min-width: 320px;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--bg-deep);
   font-family: var(--font-body);
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: rgba(167, 139, 255, 0.45);
+  color: #fff;
 }
 button,
 input,
@@ -107,14 +154,14 @@ a {
 #app {
   min-height: 100vh;
 }
-/* 导航栏固定在顶部，所有显示导航栏的页面统一让出等高空间 */
+/* 导航胶囊悬浮在顶部，所有显示导航栏的页面统一让出等高空间 */
 .app-with-header {
   padding-top: var(--header-offset);
 }
 
-/* ---------- 氛围背景层 ----------
-   固定铺满视口、位于内容之下（z-index: -1）。
-   这些光斑既是视觉主体，也是玻璃层 backdrop-filter 的模糊来源。 */
+/* ---------- 极光背景层 ----------
+   固定铺满视口、位于内容之下。大面积光斑既是视觉主体，
+   也是玻璃层 backdrop-filter 的模糊来源；::after 叠加噪点。 */
 .ambient {
   position: fixed;
   inset: 0;
@@ -122,48 +169,76 @@ a {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(82rem 52rem at 8% -12%, var(--aura-brand), transparent 62%),
-    radial-gradient(68rem 46rem at 96% 4%, var(--aura-deep), transparent 60%),
-    radial-gradient(74rem 60rem at 50% 108%, var(--aura-gold), transparent 64%), var(--paper);
+    radial-gradient(ellipse 80% 55% at 50% -12%, rgba(90, 80, 200, 0.35), transparent 60%),
+    var(--bg-deep);
 }
 .ambient__blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(72px);
+  filter: blur(90px);
+  opacity: 0.5;
   will-change: transform;
 }
 .ambient__blob--one {
-  top: -14rem;
-  left: -10rem;
-  width: 42rem;
-  height: 42rem;
-  background: var(--aura-brand);
+  top: -14vw;
+  left: -12vw;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(circle, var(--aura-cyan), transparent 65%);
+  animation: drift-one 26s ease-in-out infinite alternate;
 }
 .ambient__blob--two {
-  top: 12rem;
-  right: -14rem;
-  width: 38rem;
-  height: 38rem;
-  background: var(--aura-sage);
+  top: 4vw;
+  right: -10vw;
+  width: 40vw;
+  height: 40vw;
+  background: radial-gradient(circle, var(--aura-violet), transparent 65%);
+  animation: drift-two 32s ease-in-out infinite alternate;
 }
 .ambient__blob--three {
-  bottom: -16rem;
-  left: 32%;
-  width: 46rem;
-  height: 46rem;
-  background: var(--aura-gold);
+  bottom: -16vw;
+  left: 22vw;
+  width: 34vw;
+  height: 34vw;
+  background: radial-gradient(circle, var(--aura-magenta), transparent 65%);
+  animation: drift-three 30s ease-in-out infinite alternate;
 }
 .ambient__blob--four {
   top: 46%;
-  left: 18%;
-  width: 28rem;
-  height: 28rem;
-  background: var(--aura-deep);
+  right: 16vw;
+  width: 22vw;
+  height: 22vw;
+  background: radial-gradient(circle, var(--aura-amber), transparent 65%);
+  animation: drift-one 24s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift-one {
+  to {
+    transform: translate(9vw, 7vh) scale(1.12);
+  }
+}
+@keyframes drift-two {
+  to {
+    transform: translate(-8vw, 10vh) scale(0.92);
+  }
+}
+@keyframes drift-three {
+  to {
+    transform: translate(6vw, -9vh) scale(1.08);
+  }
+}
+/* 噪点：让玻璃"成像"，避免大面积渐变显得塑料 */
+.ambient::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
 }
 
 /* ---------- 玻璃表面工具类 ---------- */
 .glass {
-  background: var(--glass-strong);
+  background: var(--glass);
   border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -173,48 +248,241 @@ a {
   background: var(--glass-soft);
 }
 
-/* ---------- 表格/弹层：让实心白表面带一点玻璃感 ---------- */
+/* ---------- Element Plus 暗色玻璃化 ---------- */
+.el-input__wrapper,
+.el-textarea__inner {
+  background-color: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+}
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus {
+  box-shadow:
+    0 0 0 1px rgba(89, 227, 255, 0.5) inset,
+    0 0 0 3px rgba(89, 227, 255, 0.12);
+}
+.el-input__inner {
+  color: var(--ink);
+}
+.el-input__inner::placeholder,
+.el-textarea__inner::placeholder {
+  color: var(--ink-faint);
+}
+.el-select__wrapper {
+  background-color: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+}
+.el-select__wrapper.is-focused {
+  box-shadow:
+    0 0 0 1px rgba(89, 227, 255, 0.5) inset,
+    0 0 0 3px rgba(89, 227, 255, 0.12);
+}
+/* 主按钮：原型渐变胶囊 + 深色文字 */
+.el-button--primary {
+  --el-button-text-color: #0b0d1c;
+  --el-button-hover-text-color: #0b0d1c;
+  --el-button-active-text-color: #0b0d1c;
+  background: linear-gradient(120deg, var(--cyan), var(--violet) 70%, var(--magenta));
+  border: none;
+  font-weight: 600;
+  transition: all 0.35s;
+}
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background: linear-gradient(120deg, var(--violet), var(--magenta) 70%, var(--cyan));
+}
+.el-button--primary.is-plain,
+.el-button--primary.is-text,
+.el-button--primary.is-link {
+  background: none;
+  color: var(--cyan);
+}
+.el-button--primary.is-plain:hover,
+.el-button--primary.is-text:hover,
+.el-button--primary.is-link:hover {
+  background: rgba(89, 227, 255, 0.1);
+  color: var(--brand-dark);
+}
+.el-button {
+  --el-button-hover-bg-color: rgba(255, 255, 255, 0.11);
+  --el-button-hover-border-color: rgba(255, 255, 255, 0.24);
+  --el-button-hover-text-color: var(--ink);
+}
 .el-dialog,
 .el-message-box,
 .el-dropdown-menu,
+.el-popper,
+.el-card {
+  background: rgba(22, 25, 50, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
 .el-popper {
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+.el-dropdown-menu__item {
+  color: var(--ink-dim);
+}
+.el-dropdown-menu__item:not(.is-disabled):hover,
+.el-dropdown-menu__item:not(.is-disabled):focus {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+}
+.el-table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgba(255, 255, 255, 0.06);
+  --el-table-row-hover-bg-color: rgba(255, 255, 255, 0.06);
+  --el-table-border-color: rgba(255, 255, 255, 0.1);
+}
+.el-skeleton {
+  --el-skeleton-color: rgba(255, 255, 255, 0.08);
+  --el-skeleton-to-color: rgba(255, 255, 255, 0.16);
+}
+.el-pagination {
+  --el-pagination-bg-color: rgba(255, 255, 255, 0.05);
+  --el-pagination-text-color: var(--ink-dim);
+  --el-pagination-button-disabled-bg-color: rgba(255, 255, 255, 0.03);
+}
+.el-pagination .el-pager li {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+}
+.el-pagination .el-pager li.is-active {
+  background: linear-gradient(120deg, var(--cyan), var(--violet));
+  color: #0b0d1c;
+}
+.el-avatar {
+  --el-avatar-bg-color: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+.el-empty__description p {
+  color: var(--ink-faint);
+}
+.el-tag {
+  background-color: rgba(89, 227, 255, 0.12);
+  border-color: rgba(89, 227, 255, 0.3);
+  color: var(--cyan);
+}
+.el-tabs__item {
+  color: var(--ink-dim);
+}
+.el-tabs__item.is-active {
+  color: var(--cyan);
 }
 
 .page-container {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 0 auto;
   padding-left: 24px;
   padding-right: 24px;
 }
 .eyebrow {
   margin: 0 0 8px;
-  color: var(--muted);
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.32em;
   text-transform: uppercase;
 }
 .muted {
   color: var(--muted);
 }
-.el-card {
-  --el-card-border-color: var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-static);
+
+/* 滚动条：细、暗、不抢戏 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
-.el-button--primary {
-  --el-button-bg-color: var(--brand);
-  --el-button-border-color: var(--brand);
-  --el-button-hover-bg-color: var(--brand-dark);
-  --el-button-hover-border-color: var(--brand-dark);
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
 }
-.el-input__wrapper:focus-within {
-  box-shadow:
-    0 0 0 1px var(--brand) inset,
-    0 0 0 3px var(--brand-ring);
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- 全窗口 fit 模式 ----------
+   DefaultLayout 在非首页路由给 html 挂 .fit：整页锁定一屏，
+   内部滚动交给各页面的滚动容器（与原型 body.fit 行为一致） */
+html.fit {
+  overflow: hidden;
+  height: 100%;
+}
+html.fit body {
+  height: 100vh;
+  overflow: hidden;
+}
+html.fit .app-shell {
+  height: calc(100vh - var(--header-offset));
+  min-height: 0;
+  overflow: hidden;
+}
+html.fit .app-main {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+html.fit .page-view {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+html.fit .page-view > * {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+html.fit footer.site-footer {
+  flex: none;
+  margin: 0 auto 14px;
+}
+/* fit 下隐藏所有滚动条：保留滚轮滚动，不显示滑动条 */
+html.fit * {
+  scrollbar-width: none;
+}
+html.fit *::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+/* 窄屏放弃全窗口模式，回退普通滚动 */
+@media (max-width: 1020px) {
+  html.fit {
+    overflow: auto;
+    height: auto;
+  }
+  html.fit body {
+    height: auto;
+    overflow: auto;
+  }
+  html.fit .app-shell {
+    height: auto;
+    min-height: calc(100vh - var(--header-offset));
+    overflow: visible;
+  }
+  html.fit .app-main {
+    height: auto;
+    overflow: visible;
+    display: block;
+  }
+  html.fit .page-view,
+  html.fit .page-view > * {
+    height: auto;
+    overflow: visible;
+    display: block;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -229,20 +497,21 @@ a {
     padding-right: 16px;
   }
   :root {
-    --header-offset: 72px;
-    --glass-blur: 14px;
+    --header-offset: 80px;
+    --glass-blur: 16px;
   }
 }
 
-/* 尊重系统的"减少动态效果"与降级：不支持 backdrop-filter 时用更实的底色，保证可读性 */
+/* 尊重系统的"减少动态效果"；不支持 backdrop-filter 时加深底色保证可读性 */
 @media (prefers-reduced-motion: reduce) {
   .ambient__blob {
     will-change: auto;
+    animation: none;
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,
   .glass--soft {
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(20, 23, 49, 0.94);
   }
 }
